@@ -1,31 +1,23 @@
-// Dirección pública de PocketBase (el túnel desde la computadora donde corre), que usa la versión
-// publicada en GitHub Pages. Vacía = no hay servidor público: lo publicado es solo una demostración.
-// En la computadora donde corre PocketBase (o con un servidor web local) se usa siempre la local.
-const PB_PUBLICO = "https://desktop-e020bk9.taila973ce.ts.net";   // Tailscale Funnel desde la PC de Maxi
-// Publicado = en prodigo.com.ar o en *.github.io (no en un servidor local ni abierto como archivo)
-const PUBLICADO = !["localhost", "127.0.0.1", ""].includes(location.hostname);
-const PB_URL = PUBLICADO ? PB_PUBLICO : "http://127.0.0.1:8090";
+// Las piezas se leen de la base Supabase de Francisco por dos consultas públicas de solo lectura:
+// museum-catalog (de Francisco, piezas del museo) y tienda-catalog (nuestra, en supabase/functions/).
+// Se cargan desde el panel de Francisco; nuestro panel y carga no guardan.
 
-// Valor exacto de la opción "Venta" del campo destino (mismas mayúsculas que en el panel).
+// Valor exacto de la opción "Venta" del campo destino.
 const DESTINO_VENTA = "Venta";
 
-// Modo demostración: se lee la copia fija de datos/ que genera exportar_demo.py (solo lectura: el
-// panel y la carga no guardan). Pasa en lo publicado si no hay servidor público o si no responde
-// (por ejemplo, la computadora del túnel está apagada). Se decide al abrir la página: las funciones
-// que lo usan esperan a servidorListo.
-let MODO_DEMO = PUBLICADO && !PB_PUBLICO;
-let SERVIDOR_CAIDO = false;
-const servidorListo = (async () => {
-  if (!PUBLICADO || !PB_PUBLICO) return;
-  try {
-    const r = await fetch(PB_URL + "/api/health", { cache: "no-store", signal: AbortSignal.timeout(6000) });
-    if (!r.ok) throw new Error("PocketBase respondió " + r.status);
-  } catch (err) {
-    console.warn("El servidor no responde: se muestra la copia fija de datos/", err);
-    MODO_DEMO = SERVIDOR_CAIDO = true;
-  }
-})();
+const SUPABASE = "https://wgtircsltokentekqgdq.supabase.co/functions/v1/";
+const PAGINA_SUPABASE = 250;   // cada consulta devuelve de a 250 piezas, ordenadas por código
+// Consulta -> destino de sus piezas (las piezas con destino "otros" no salen en ninguna)
+const DESTINOS = { "museum-catalog": "Museo", "tienda-catalog": DESTINO_VENTA };
+// Campos de las piezas de Supabase, con la forma de categorias.campos
+const CAMPOS = [
+  { clave: "marca", etiqueta: "Marca", tipo: "termino", filtro: true },
+  { clave: "modelo", etiqueta: "Modelo", tipo: "termino", filtro: true },
+  { clave: "tipo", etiqueta: "Tipo", tipo: "termino", filtro: true },
+  { clave: "numero_original", etiqueta: "Número original", tipo: "texto" },
+];
 
+// Las listas del formulario de carga (categorías, colecciones, términos) siguen en la copia fija de datos/
 async function demo(archivo) {
   // "no-cache": GitHub Pages deja guardar los archivos 10 minutos; así siempre se confirma que sean los últimos
   const r = await fetch(`datos/${archivo}.json`, { cache: "no-cache" });
@@ -33,57 +25,54 @@ async function demo(archivo) {
   return r.json();
 }
 
-// Todos los registros de una colección (PocketBase los entrega de a páginas).
-// Con token, como editor: ve también las piezas ocultas y el N.º de inventario.
-async function pbTodos(coleccion, filtro = "", token = "") {
-  let items = [], pagina = 1, d;
-  do {
-    const q = `perPage=500&page=${pagina}` + (filtro ? "&filter=" + encodeURIComponent(filtro) : "");
-    const r = await fetch(`${PB_URL}/api/collections/${coleccion}/records?${q}`, token ? { headers: { Authorization: token } } : {});
-    if (r.status === 401 || r.status === 403) throw new Error("sesion");
-    if (!r.ok) throw new Error("PocketBase respondió " + r.status);
-    d = await r.json();
-    items = items.concat(d.items);
-  } while (pagina++ < d.totalPages);
-  return items;
+// Todas las páginas de una consulta pública
+async function leerSupabase(consulta) {
+  const items = [];
+  for (let desde = ""; ;) {
+    const r = await fetch(SUPABASE + consulta + (desde ? "?desde=" + desde : ""));
+    if (!r.ok) throw new Error("Catálogo no disponible (" + r.status + ")");
+    const d = await r.json();
+    items.push(...d.items);
+    if (d.items.length < PAGINA_SUPABASE || !d.next) return items;
+    desde = d.next;
+  }
 }
 
-// Categorías, colecciones, términos y piezas, ya relacionados entre sí:
-// cada pieza trae _cat (su categoría), _colec (su colección o null) y _terminos (lista).
+// Una pieza de Supabase con la forma que usan las páginas
+function piezaDe(it, consulta) {
+  const fecha = it.manufacture_date || "";
+  const anios = (fecha.match(/\d{4}/g) || []).map(Number);   // "ca. 1935-1945" -> 1935 a 1945
+  // shortcut: se ignora photo_crop (el recorte que marca Francisco) y la foto se ve entera; aplicarlo si se ven bordes de más
+  return {
+    id: it.code, inventario: it.code, categoria: it.category, fecha,
+    titulo: [it.brand, it.model].filter(Boolean).join(" ") || it.category,
+    anio_desde: anios[0], anio_hasta: anios.at(-1),
+    destino: DESTINOS[consulta],
+    _consulta: consulta,   // las fotos se piden a la misma consulta
+    visible: true,
+    ficha: it.original_number ? { numero_original: it.original_number } : {},
+    imagenes: Array.from({ length: it.photo_count || 1 }, (_, i) => String(i + 1)),
+    _colec: null,
+    _terminos: [["marca", it.brand], ["modelo", it.model], ["tipo", it.type]]
+      .filter(([, v]) => v).map(([tipo, nombre]) => ({ id: tipo + ":" + nombre, tipo, nombre })),
+  };
+}
+
+// Categorías y piezas, ya relacionadas: cada pieza trae _cat (su categoría), _colec (null) y _terminos.
 // soloVenta: solo las piezas de la tienda (destino Venta).
-async function cargarCatalogo({ soloVenta = false, token = "" } = {}) {
-  await servidorListo;
-  const [categorias, colecciones, terminos, piezas] = MODO_DEMO
-    ? await Promise.all(["categorias", "colecciones", "terminos", "piezas"].map(demo))
-    : await Promise.all([
-        pbTodos("categorias", "visible = true", token),
-        pbTodos("colecciones", "", token),
-        pbTodos("terminos", "", token),
-        pbTodos("piezas", soloVenta ? `destino = "${DESTINO_VENTA}"` : "", token),
-      ]);
-  categorias.sort((a, b) => a.orden - b.orden);
-  const porId = lista => Object.fromEntries(lista.map(x => [x.id, x]));
-  const cats = porId(categorias), colecs = porId(colecciones), terms = porId(terminos);
-  const lista = piezas
-    .filter(p => cats[p.categoria] && (!soloVenta || p.destino === DESTINO_VENTA))
-    .map(p => ({ ...p, _cat: cats[p.categoria], _colec: colecs[p.coleccion] || null, _terminos: (p.terminos || []).map(id => terms[id]).filter(Boolean) }));
-  return { categorias, colecciones, terminos, piezas: lista };
+async function cargarCatalogo({ soloVenta = false } = {}) {
+  const consultas = soloVenta ? ["tienda-catalog"] : Object.keys(DESTINOS);
+  const piezas = (await Promise.all(consultas.map(async c => (await leerSupabase(c)).map(it => piezaDe(it, c))))).flat();
+  const categorias = [...new Set(piezas.map(p => p.categoria))].sort((a, b) => a.localeCompare(b, "es"))
+    .map((nombre, orden) => ({ id: nombre, nombre, orden, slug: normalizar(nombre).replace(/[^a-z0-9]+/g, "_"), campos: CAMPOS }));
+  const cats = Object.fromEntries(categorias.map(c => [c.id, c]));
+  piezas.forEach(p => p._cat = cats[p.categoria]);
+  return { categorias, piezas };
 }
 
 // Una pieza, con sus relaciones (para la ficha y el formulario)
-async function obtenerPieza(id, token = "") {
-  await servidorListo;
-  const { piezas, categorias, colecciones, terminos } = MODO_DEMO
-    ? await cargarCatalogo()
-    : await (async () => {
-        const r = await fetch(`${PB_URL}/api/collections/piezas/records/${encodeURIComponent(id)}?expand=categoria,coleccion,terminos`,
-          token ? { headers: { Authorization: token } } : {});
-        if (!r.ok) throw new Error("PocketBase respondió " + r.status);
-        const p = await r.json();
-        const e = p.expand || {};
-        return { piezas: [{ ...p, _cat: e.categoria, _colec: e.coleccion || null, _terminos: e.terminos || [] }] };
-      })();
-  const p = piezas.find(x => x.id === id);
+async function obtenerPieza(id) {
+  const p = (await cargarCatalogo()).piezas.find(x => x.id === id);
   if (!p) throw new Error("No existe la pieza " + id);
   return p;
 }
@@ -113,11 +102,10 @@ function caraDe(p, i) {
   return (Array.isArray(p.caras) && p.caras[i]) || (archivosDe(p).length > 1 ? `Vista ${i + 1}` : "Imagen principal");
 }
 
-function urlImagen(p, archivo, miniatura) {
-  // shortcut: en la demo se usa siempre la foto entera (sin miniaturas); alcanza para pocas piezas
-  if (MODO_DEMO) return `datos/fotos/${p.id}/${archivo}`;
-  const base = `${PB_URL}/api/files/${p.collectionId}/${p.id}/${archivo}`;
-  return miniatura ? `${base}?thumb=${miniatura}` : base;
+// Foto n.º "archivo" (1 = principal, 2 a 8 = extras). Las páginas piden un tamaño (tercer argumento) que hoy no se usa.
+function urlImagen(p, archivo) {
+  // shortcut: la consulta de Francisco da la foto entera (hasta 150 KB) sin miniaturas ni caché; pedirle miniaturas si la grilla se pone lenta
+  return `${SUPABASE}${p._consulta}?foto=${encodeURIComponent(p.id)}${archivo === "1" ? "" : "&imagen=" + archivo}`;
 }
 
 // Precio de una pieza en venta; si no tiene, "Consultar precio"

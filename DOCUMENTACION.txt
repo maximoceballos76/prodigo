@@ -1,63 +1,50 @@
 PRÓDIGO – DOCUMENTACIÓN DEL PROYECTO
-Última actualización: 2026-10-30 (base única para tienda y museo)
+Última actualización: 2026-11-19 (el sitio lee la base Supabase de Francisco)
 
 Tienda/catálogo web de piezas de un museo. La web es HTML + JavaScript sin
-frameworks ni compilación; los datos y las fotos viven en PocketBase.
-La misma base sirve a la tienda (piezas con destino "Venta") y al museo
-(todas las piezas visibles). Ver sección 4.
+frameworks ni compilación.
 
-  Versión de PocketBase: 0.40.6. Descargarla siempre desde la página de esa
-  versión (github.com/pocketbase/pocketbase/releases/tag/v0.40.6) y NO usar
-  "pocketbase update" (actualiza solo a la última). Para actualizar: leer las
-  notas de la versión nueva, hacer backup de pb_data, probar web + carga +
-  venta, y recién ahí cambiar este número.
+ESTADO ACTUAL: LEE LA BASE SUPABASE DE FRANCISCO (SOLO LECTURA)
+  El 2026-11-16 se retiró la base de datos anterior (PocketBase). No se arma
+  una base propia: el sitio lee el proyecto Supabase de Francisco
+  (wgtircsltokentekqgdq), tabla inventory_items. Su base es de él: no se
+  modifican sus tablas, permisos ni funciones; lo nuestro va aparte.
+    - Las piezas se CARGAN en el panel de Francisco (usuarios maxiProdigo y
+      aleProdigo). Destino "museo" o "tienda".
+    - tienda/api.js lee dos consultas públicas (Edge Functions, sin clave):
+        museum-catalog  de Francisco: piezas con destino museo.
+        tienda-catalog  nuestra: piezas con destino tienda. Su código está en
+                        supabase/functions/tienda-catalog/index.ts; se publica
+                        pegándolo en el panel de Supabase (Edge Functions),
+                        con "Verify JWT" desactivado.
+      Las dos entregan solo código, categoría, marca, modelo, fecha, tipo,
+      número original y las fotos (?foto=P000123&imagen=2). Nunca notas,
+      autores ni rutas internas. La base no tiene precio ni estado: las
+      piezas de la tienda salen como "Consultar precio".
+    - cargar.html y admin.html siguen en modo demostración: se entra sin
+      contraseña y guardar / eliminar no cambian nada. admin.html sí lista
+      las piezas reales.
+  El código anterior (guardado, login, importación, reglas del servidor)
+  quedó en el historial de git, en el commit 51cc961.
 
 
 ==============================================================================
 1. CÓMO SE LEVANTA
 ==============================================================================
 
-Hacen falta dos procesos (definidos en .claude/launch.json):
+Un solo proceso (definido en .claude/launch.json): un servidor web estático
+de la carpeta tienda/, puerto 5500:
+     python -m http.server 5500 --directory tienda
+  Web: http://127.0.0.1:5500/  (portada; la tienda está en /tienda.html)
+  (Si la web la sirve Five Server desde VS Code, la carpeta servida es la
+  del proyecto: entonces es http://127.0.0.1:5500/tienda/)
 
-  a) PocketBase (base de datos + API + panel), puerto 8090:
-       tienda/pocketbase/pocketbase.exe serve --dir tienda/pocketbase/pb_data
-         --hooksDir tienda/pocketbase/pb_hooks --migrationsDir tienda/pocketbase/pb_migrations
-     Panel de administración: http://127.0.0.1:8090/_/
-
-  b) Servidor web estático de la carpeta tienda/, puerto 5500:
-       python -m http.server 5500 --directory tienda
-     Web: http://127.0.0.1:5500/  (portada; la tienda está en /tienda.html)
-     (Si la web la sirve Five Server desde VS Code, la carpeta servida es la
-     del proyecto: entonces es http://127.0.0.1:5500/tienda/)
-
-La dirección de PocketBase que usa la web está en tienda/api.js: en la
-computadora donde corre PocketBase se usa la local (127.0.0.1:8090); la
-versión publicada en GitHub Pages usa PB_PUBLICO (ver más abajo).
-
-SERVIDOR PÚBLICO (desde 2026-10-30): TÚNEL DE TAILSCALE DESDE LA PC DE MAXI
-  Para que Francisco, el dueño y otros editores carguen piezas desde sus
-  computadoras, la PC de Maxi hace de servidor:
-    - PocketBase corre en esa PC (iniciar_servidor.bat, en la raíz).
-    - Tailscale Funnel lo publica en
-        https://desktop-e020bk9.taila973ce.ts.net
-      (PB_PUBLICO en tienda/api.js y PB_URL en update-francisco/remote.js).
-      Tailscale arranca solo con Windows y recuerda el túnel. Comandos
-      ("C:\Program Files\Tailscale\tailscale.exe" ...):
-        funnel status            ver si está activo
-        funnel --bg 8090         activarlo
-        funnel --https=443 off   apagarlo
-  El sitio publicado (cargar.html, admin.html) guarda directo en esta base.
-  Si la PC está apagada o PocketBase cerrado, el sitio publicado lo detecta
-  al abrir la página: la tienda muestra la copia fija de datos/ y los
-  formularios avisan "El servidor no está disponible" y no guardan nada.
-  OJO: el formulario y el panel de PocketBase (/_/) quedan accesibles desde
-  internet. Las cuentas (editores y administradores) necesitan contraseñas
-  fuertes. Es una solución provisoria: lo definitivo es un servidor propio
-  (ver HOJA_DE_RUTA.txt, Etapa 6).
+No funciona abriendo los archivos con doble clic (file://): las páginas
+piden datos/*.json y el navegador lo bloquea sin un servidor web.
 
 
 ==============================================================================
-2. CÓMO SE INGRESA A cargar.html (DECLARACIÓN EXPLÍCITA)
+2. FORMULARIO DE CARGA (cargar.html)
 ==============================================================================
 
 DESDE DÓNDE SE ENTRA
@@ -66,113 +53,73 @@ DESDE DÓNDE SE ENTRA
     página interna.
   - Se entra SOLO escribiendo la dirección a mano en el navegador:
         http://127.0.0.1:5500/cargar.html
-    (o la misma ruta /cargar.html en el dominio donde se publique la web).
+    (o la misma ruta /cargar.html en el dominio publicado).
   - Tiene <meta name="robots" content="noindex"> para que los buscadores no
     la listen.
-  - Que no esté enlazada NO es la seguridad: la protección real es el login
-    y las reglas de PocketBase (ver más abajo). Cualquiera que conozca la
-    dirección ve la pantalla de ingreso, pero sin cuenta no puede guardar nada.
   - Desde cargar.html sí se puede volver al sitio: el logo "Pródigo" del
     encabezado enlaza a la portada (index.html) y el menú a la tienda.
 
-QUIÉN PUEDE USARLA
-  - Cuentas de la colección "editores" de PocketBase (creada por la migración
-    1792910000_editores.js). Las cuentas se crean a mano desde el panel de
-    PocketBase (colección editores > New record: email, contraseña, nombre).
-    Los editores no tienen acceso al panel de administración.
-    Pueden CREAR, MODIFICAR y ELIMINAR piezas (eliminar: migración
-    1792950000_editores_eliminan.js).
-  - También los administradores del panel (_superusers) con su correo y
-    contraseña de administrador.
+HOY: MODO DEMOSTRACIÓN
+  - No hay login: la página entra directo (sesion.js devuelve siempre una
+    sesión de demostración) y arriba aparece un cartel que lo avisa. Si se
+    toca "Cerrar sesión" aparece la pantalla de ingreso, que acepta
+    cualquier dato.
+  - El formulario se puede completar y revisar, pero NO GUARDA: al enviar
+    muestra la confirmación y aclara que es una demostración. "Eliminar
+    pieza" tampoco borra nada.
+  - OJO: que no esté enlazada NO es seguridad. Cuando se conecte la base
+    nueva, la protección tiene que ser el login y las reglas del servidor.
 
-CÓMO FUNCIONA, PASO A PASO
+EL FORMULARIO
   La página tiene tres "vistas" en el mismo archivo; solo se muestra una por
-  vez (función mostrar()):
+  vez (función mostrar()): INGRESO, CARGA y LISTO.
 
-  1) Al abrir la página (función iniciar()):
-     - Busca una sesión guardada en localStorage, clave "prodigo-sesion".
-     - Si la hay, la renueva contra PocketBase (renovar() -> auth-refresh).
-       Si sigue vigente, va directo al formulario. Si venció, la borra.
-     - Si no hay sesión válida, muestra la vista de INGRESO.
-
-  2) Vista INGRESO (correo + contraseña):
-     - ingresar() prueba primero como "editores" y, si falla, como
-       "_superusers" (POST /api/collections/<colección>/auth-with-password).
-     - Si entra, guarda { token, nombre, coleccion } en localStorage y abre
-       el formulario. Si no, muestra "El correo o la contraseña no son
-       correctos" o un error de conexión.
-
-  3) Vista CARGA (formulario de pieza nueva):
+  Vista CARGA (formulario de pieza nueva):
      - Lo primero es "¿La pieza es para el museo o para la tienda?"
        (obligatorio). Muestra solo lo que corresponde:
          Museo:   sede (Museo Miranda / Museo Ezeiza) y archivo original
                   (ruta del TIF). Los "Más datos" (catalogación) se abren
                   solos.
          Tienda:  precio y estado; las medidas pasan a ser obligatorias.
-       En la base se guarda en "destino": la sede, o "Venta" para la
+       En los datos se guarda en "destino": la sede, o "Venta" para la
        tienda. cargar.html?para=museo o ?para=tienda abre el formulario
-       con esa opción elegida (son los dos botones del panel), y "Cargar
-       otra pieza" repite la de la última pieza guardada. Las piezas viejas
-       con destino "Sin Definir" abren sin opción elegida: hay que elegir
-       una para guardar.
-     - Después, "¿Qué tipo de pieza es?": una opción por cada categoría
-       visible de la base. Define la categoría de la pieza y qué campos
-       propios aparecen en "Más datos".
+       con esa opción elegida (son los dos botones del panel).
+     - Después, "¿Qué tipo de pieza es?": una opción por cada categoría.
+       Define la categoría de la pieza y qué campos propios aparecen en
+       "Más datos".
      - Obligatorios: museo o tienda, al menos una foto, título y N.º de
        inventario. Para la tienda, además, medidas y precio.
      - Fotos: JPG, PNG o WEBP; se eligen o se arrastran; la primera es la del
        catálogo; se pueden quitar con la ×. Debajo de cada una se elige qué
-       muestra (Frente / Reverso / Tapa / Interior / Otros): se guarda en el
-       campo "caras" y la ficha lo usa como nombre de cada vista.
+       muestra (Frente / Reverso / Tapa / Interior / Otros): va al campo
+       "caras" y la ficha lo usa como nombre de cada vista.
      - Precio (solo tienda): USD, mayor a 0; acepta "1.500,50", "1500.50" o
        "1500". Estado (solo tienda): Disponible / Reservada / Vendida.
      - Descripción, casilla "Mostrar en la web" (visible), y en "Más datos":
-         Colección (lista, o "Otra (escribir)…" para crear una nueva), fecha,
+         Colección (lista, o "Otra (escribir)…" para una nueva), fecha,
          inscripciones y los CAMPOS PROPIOS de la categoría, que se arman
          solos con categorias.campos (función pintarPropios()):
            - campo de un solo valor: lista desplegable + "Otro (escribir)…".
            - campo de varios valores: casillas + un cuadro para escribir
              otros, separados por ";".
            - campo de texto: cuadro de texto libre.
-         Lo escrito como valor nuevo se crea en "terminos" al guardar, salvo
-         que ya exista (sin importar mayúsculas ni tildes). Las firmas de
-         estudio se listan según la colección elegida.
+         Las firmas de estudio se listan según la colección elegida.
      - Antes de enviar, revisar() valida en el navegador y marca los errores
        al lado de cada campo.
-     - Se envía con POST /api/collections/piezas/records (FormData, con el
-       token en Authorization).
-     - Errores del servidor: 401/403 = sesión vencida o sin permiso; errores
-       por campo (ej. inventario repetido) se muestran en el campo; los
-       errores de los hooks (ej. falta precio para Venta) arriba del form.
      - Si hay datos sin guardar, avisa antes de cerrar la pestaña o de
        cerrar sesión.
-     - "Cerrar sesión" borra la sesión guardada y vuelve al ingreso.
 
-  4) Vista LISTO (confirmación):
-     - Muestra la primera foto y dice dónde quedó la pieza (la tienda o la
-       sede del museo) y si quedó oculta de la web.
-     - "Ver en la web" (si es visible) abre pieza.html de esa pieza.
-     - "Cargar otra pieza" vuelve al formulario vacío.
+  Vista LISTO: la confirmación (en modo demostración, con la aclaración de
+  que no se guardó). "Cargar otra pieza" vuelve al formulario vacío.
 
-MODIFICAR Y ELIMINAR UNA PIEZA (mismo archivo, modo edición)
+MODIFICAR UNA PIEZA (mismo archivo, modo edición)
   - Se entra con:   cargar.html?id=<id de la pieza>
-      ej.: cargar.html?id=kj3mx94kdo822g1
-    (el id es el de PocketBase; es el mismo que aparece en el link de la
-    ficha: pieza.html?id=kj3mx94kdo822g1). Pide el mismo login.
+    (el mismo id que aparece en el link de la ficha: pieza.html?id=...).
     Lo normal es llegar desde el panel (admin.html), botón "Modificar".
   - El título cambia a "Modificar pieza" y el formulario se completa con los
-    datos y las fotos actuales (función cargarPieza()). El tipo de pieza se
-    puede cambiar (todas están en la misma colección "piezas").
-  - "Guardar cambios": PATCH /api/collections/piezas/records/<id>.
-    Las fotos quitadas con la × se borran del servidor ("imagenes-") y las
-    nuevas se agregan al final ("imagenes+"). Tiene que quedar al menos una.
-  - "Eliminar pieza" (botón rojo, solo en modo edición): pide confirmación y
-    hace DELETE /api/collections/piezas/records/<id>. Se borra la pieza
-    con todas sus fotos. NO SE PUEDE DESHACER (salvo desde un backup).
-  - Si el id no existe (o la pieza ya se eliminó), avisa "No se encontró la
-    pieza" con un link para cargar una nueva.
-  - Después de guardar o eliminar, la página sale del modo edición y
-    "Cargar otra pieza" abre el formulario vacío.
+    datos y las fotos actuales (función cargarPieza()).
+  - Si el id no existe, avisa "No se encontró la pieza" con un link para
+    cargar una nueva.
 
 
 ==============================================================================
@@ -181,15 +128,11 @@ MODIFICAR Y ELIMINAR UNA PIEZA (mismo archivo, modo edición)
 
 DESDE DÓNDE SE ENTRA
   - Igual que cargar.html: NINGUNA página pública lo enlaza. Se entra
-    escribiendo la dirección:  http://127.0.0.1:5500/tienda/admin.html
+    escribiendo la dirección:  http://127.0.0.1:5500/admin.html
     (en producción: /admin.html del dominio). Tiene noindex.
   - Desde cargar.html sí hay enlaces al panel ("Panel" arriba y "Volver al
     panel" después de guardar).
-  - Lo que lo protege es el login: sin una cuenta de editor o administrador
-    solo se ve la pantalla de ingreso, y PocketBase no devuelve ni acepta
-    nada sin sesión.
-  - La sesión es la misma que la de cargar.html (sesion.js): si ya
-    ingresaste en una, la otra entra directo.
+  - HOY entra directo, en modo demostración (ver sección 2).
 
 QUÉ TIENE
   - Botones "+ Pieza de museo" y "+ Pieza para la tienda" (abren
@@ -202,22 +145,22 @@ QUÉ TIENE
     "Cambiar ▾", como hoja desde abajo.
   - Filtros rápidos sobre el listado, con su cantidad: Todas, Tienda
     (destino Venta), Museo (Miranda o Ezeiza), Reservadas, Ocultas y Sin
-    destino (piezas viejas con "Sin Definir").
-  - El listado muestra 40 piezas y un botón "Mostrar más".
-  - LISTADO DE TODAS LAS PIEZAS (también las ocultas y las que no son de
-    Venta), ordenado por N.º de inventario, con foto, título, inventario,
+    destino.
+  - El listado muestra 40 piezas y un botón "Mostrar más", con foto, título,
     categoría, precio y etiquetas (Oculta / destino si no es Venta /
     Reservada o Vendida).
-  - Buscador: busca en todos los datos de la pieza (título, inventario,
-    descripción, colección, inscripciones, términos como autor, marca o
-    firma, y sus variantes), sin importar mayúsculas ni tildes. Varias
-    palabras = tienen que estar todas.
+  - Buscador: busca en todos los datos de la pieza (título, descripción,
+    colección, inscripciones, términos como autor, marca o firma, y sus
+    variantes), sin importar mayúsculas ni tildes. Varias palabras = tienen
+    que estar todas.
   - En cada pieza:
       Ver        abre la ficha pública (si es visible).
       Modificar  abre cargar.html?id=<id> (modo edición).
-      Eliminar   pide confirmación y la borra con sus fotos, sin salir del
-                 panel. NO SE PUEDE DESHACER (salvo desde un backup).
-  - Trae todas las piezas, de a páginas de 500 (pbTodos en api.js).
+      Eliminar   HOY solo la quita de la lista en pantalla: al recargar
+                 vuelve a aparecer.
+  - HOY lista solo lo que hay en tienda/datos/ (las piezas en venta), sin
+    N.º de inventario.
+
 
 ==============================================================================
 3. ARCHIVOS Y QUÉ HACE CADA UNO
@@ -228,39 +171,15 @@ RAÍZ
   CLAUDE.md            Instrucciones para Claude Code (uso de graphify).
   DOCUMENTACION.txt    Este archivo.
   HOJA_DE_RUTA.txt     Lo que falta hacer, por etapas.
-  importar_catalogador.py  Importa las fotografías del catalogador de
-                       Francisco (repositorio público
-                       frankhode/prodigo-catalogador) a "piezas": fichas,
-                       vocabulario e imágenes (convertidas a JPG). Se puede
-                       correr de nuevo cuando haya fichas nuevas: saltea las
-                       ya importadas (por archivo_master). Necesita una cuenta
-                       de administrador de PocketBase en PB_EMAIL y
-                       PB_PASSWORD, y "pip install requests pillow".
-  exportar_demo.py     Genera tienda/datos/ para la demo (ver sección 6).
-  update-francisco/    El visor de colecciones fotográficas de Francisco
-                       (prodigo_colecciones_fotograficas) conectado a esta
-                       base: remote.js lee las fotografías del museo desde
-                       PocketBase. Para copiar a su repositorio; ver su
-                       LEEME.txt (antes de publicar, cambiar PB_URL).
-  .graphifyignore      Carpetas que graphify no indexa (backups, pb_data,
-                       pocketbase.exe, imgs).
-  .claude/launch.json  Cómo levantar PocketBase (8090) y la web (5500).
+  .graphifyignore      Carpetas que graphify no indexa (imgs, datos).
+  .claude/launch.json  Cómo levantar la web (5500).
   .claude/settings.json  Configuración local de Claude Code.
+  .github/workflows/pages.yml  Publica tienda/ en GitHub Pages (sección 6).
   graphify-out/        Grafo de conocimiento del código (lo genera graphify;
                        no se edita a mano).
-  backups/             Copias de seguridad de pb_data (la base de datos):
-                         pb_data_20261024_173758
-                         pb_data_20261024_175103_antes_editores
-                         pb_data_20261024_220214_antes_postales_maquinas
-                         pb_data_20261024_235948_antes_color_postales
-                         pb_data_20261025_004215_antes_piezas_ejemplo
-                         pb_data_20261025_010810_antes_eliminar
-                         pb_data_20261025_011910_antes_panel
-                         pb_data_20261030_002219_antes_piezas_unificadas
-                         pb_data_20261030_004446_antes_borrar_ejemplos
-                       (cada una es de antes del cambio que dice su nombre).
+  ideas-diseños/       Prototipos de diseño (no forman parte del sitio).
 
-tienda/  (la web; es la carpeta que se sirve)
+tienda/  (la web; es la carpeta que se sirve y la que se publica)
   cabecera.js  ENCABEZADO COMÚN de todas las páginas (index, tienda, pieza,
                cargar, admin).
                Cada página tiene <header class="cabecera" id="cabecera"> y
@@ -291,25 +210,22 @@ tienda/  (la web; es la carpeta que se sirve)
                un comentario en el HTML); reemplazarlos por los reales.
                Estilos: sección "Portada" de style.css.
 
-  tienda.html  CATÁLOGO / TIENDA (sección "tienda"; antes era index.html).
-               - MENÚ LATERAL a la izquierda (idea 1 de ideas-diseños/): las
-                 categorías con la cantidad de piezas de cada una y, debajo,
-                 los filtros. En celular (menos de 820px) el lateral se
-                 esconde y se abre como cajón con el botón "Filtrar".
+  tienda.html  CATÁLOGO / TIENDA (sección "tienda").
+               - MENÚ LATERAL a la izquierda: las categorías con la cantidad
+                 de piezas de cada una y, debajo, los filtros. En celular
+                 (menos de 820px) el lateral se esconde y se abre como cajón
+                 con el botón "Filtrar".
                - Arriba de la grilla: buscador (en todos los datos de la pieza,
                  también autores, firmas, inscripciones y variantes de los
                  términos; sin importar tildes ni mayúsculas) y orden (más
                  recientes, precio, título A–Z, fecha más antigua / reciente;
                  las piezas sin fecha van al final).
-               - VISTA (tamaño de las imágenes, como en el visor de colecciones
-                 fotográficas de Francisco): Miniaturas pequeñas (solo imagen,
-                 título y precio), medianas, grandes (la de siempre, por
-                 defecto) y Vista previa (imágenes de 1200 px). En celular son
-                 4, 3, 2 y 1 columnas. Se recuerda en el navegador de cada
-                 visitante (localStorage "prodigo-vista"). Estilos:
-                 .grilla[data-tamano] en style.css.
-               - FILTROS (los mismos factores de búsqueda que el visor de
-                 colecciones fotográficas de Francisco):
+               - VISTA (tamaño de las imágenes): Miniaturas pequeñas (solo
+                 imagen, título y precio), medianas, grandes (por defecto) y
+                 Vista previa. En celular son 4, 3, 2 y 1 columnas. Se
+                 recuerda en el navegador de cada visitante (localStorage
+                 "prodigo-vista"). Estilos: .grilla[data-tamano] en style.css.
+               - FILTROS:
                    Colección      siempre.
                    Campos propios todos los de categorias.campos con
                                   "filtro": true. En Fotografías: autor,
@@ -335,8 +251,8 @@ tienda/  (la web; es la carpeta que se sirve)
                - Pide todo con cargarCatalogo({ soloVenta: true }): solo las
                  piezas con destino "Venta".
                - Cada pieza enlaza a pieza.html?id=<id>.
-               - Si PocketBase no responde, muestra "No se pudo cargar el
-                 catálogo".
+               - Si no se pueden leer los datos, muestra "No se pudo cargar
+                 el catálogo".
 
   pieza.html   FICHA DE UNA PIEZA. Se abre con pieza.html?id=<id>.
                - Trae la pieza (obtenerPieza) y muestra fotos con miniaturas
@@ -349,27 +265,28 @@ tienda/  (la web; es la carpeta que se sirve)
                  "Consultar por esta pieza" = mailto a contacto@ejemplo.com
                  (dirección de ejemplo, falta la real). Las piezas del museo
                  se ven sin precio ni botón.
-               - Si la pieza no existe o está oculta: "No encontramos esa pieza".
+               - Si la pieza no existe: "No encontramos esa pieza".
 
   cargar.html  FORMULARIO INTERNO DE CARGA DE PIEZAS. Ver sección 2.
 
   admin.html   PANEL DE ADMINISTRACIÓN. Ver sección 2b.
 
-  sesion.js    Login y sesión compartidos por cargar.html y admin.html:
-                 ingresar(correo, clave)  prueba como editor y como admin.
-                 renovar(s)               renueva el token.
-                 sesionVigente()          sesión guardada y renovada, o null.
-                 recordarSesion(s)        guarda (o borra, con null) la sesión
-                                          en localStorage "prodigo-sesion".
+  sesion.js    Sesión compartida por cargar.html y admin.html. HOY no hay
+               cuentas: ingresar() y sesionVigente() devuelven siempre la
+               sesión de demostración y se muestra el cartel que lo avisa.
+               Al conectar la base nueva, acá va el login de verdad.
+                 recordarSesion(s)  guarda (o borra, con null) la sesión en
+                                    localStorage "prodigo-sesion".
 
-  api.js       Funciones compartidas por todas las páginas:
-                 PB_URL           dirección de PocketBase.
+  api.js       Funciones compartidas por todas las páginas. Es el ÚNICO
+               lugar que lee los datos: al conectar la base nueva cambian
+               demo() y urlImagen().
                  DESTINO_VENTA    texto exacto de la opción "Venta".
-                 pbTodos(col, filtro, token)  todos los registros (de a 500).
-                 cargarCatalogo({ soloVenta, token })  categorías, colecciones,
+                 demo(archivo)    lee datos/<archivo>.json.
+                 cargarCatalogo({ soloVenta })  categorías, colecciones,
                                   términos y piezas; cada pieza trae _cat,
                                   _colec y _terminos ya relacionados.
-                 obtenerPieza(id, token)  una pieza, con sus relaciones.
+                 obtenerPieza(id) una pieza, con sus relaciones.
                  camposDe(cat)    campos propios de una categoría.
                  valoresCampo(p, campo)  valores de un campo propio (lista).
                  nombreTermino(t) nombre visible (firmas: "BIX-03 · ...").
@@ -378,8 +295,10 @@ tienda/  (la web; es la carpeta que se sirve)
                  normalizar(s)    minúsculas y sin tildes, para buscar.
                  archivosDe(p)    lista de fotos de una pieza.
                  caraDe(p, i)     qué muestra la foto i (Frente, Reverso...).
-                 urlImagen(p, archivo, miniatura)  URL de la foto (o miniatura
-                                  400x0 / 1200x0 / 100x100).
+                 urlImagen(p, archivo)  URL de la foto. Las páginas piden
+                                  además un tamaño de miniatura (400x0,
+                                  1200x0, 100x100) que hoy no se usa:
+                                  siempre va la foto entera de datos/fotos/.
                  formatoPrecio(p) "USD 1.500".
                  esc(s)           escapa texto antes de meterlo en el HTML.
 
@@ -392,79 +311,25 @@ tienda/  (la web; es la carpeta que se sirve)
                Es "Chascomus-antiguo 1875.jpg" de Wikimedia Commons, dominio
                público: https://commons.wikimedia.org/wiki/File:Chascomus-antiguo_1875.jpg
 
-tienda/pocketbase/  (servidor y base de datos)
-  pocketbase.exe   El servidor PocketBase.
-  pb_data/         La base de datos y las fotos subidas. NO se edita a mano;
-                   hacer copia en backups/ antes de cambios grandes.
-
-  pb_hooks/  (reglas que corren en el servidor, sobre la colección "piezas")
-    validar_venta.pb.js  Al crear o editar una pieza llama a venta.js y fecha.js.
-    venta.js             - Sin destino => "Sin Definir".
-                         - Destino "Venta" => exige precio_usd > 0 (si no,
-                           rechaza con mensaje) y, sin estado, pone "Disponible".
-                           PROVISORIO: la exigencia de precio está comentada
-                           mientras las fotos del catalogador estén en la
-                           tienda (ver sección 5).
-    fecha.js             Calcula anio_desde / anio_hasta a partir del texto de
-                         la fecha: "1895" -> 1895-1895, "c. 1900" -> 1900,
-                         "1915-1920" -> 1915-1920, sin año -> vacío.
-    ocultar_inventario.pb.js  El N.º de inventario es interno: no se devuelve
-                         a la web pública, solo a administradores y editores.
-
-  pb_migrations/  (historia de la estructura de la base, en orden)
-    1792823200_created_categorias.js  Crea la colección "categorias".
-    1792825305_created_fotografias.js Crea la colección "fotografias".
-    1792826365 / 1792879048 / 1792879214_updated_fotografias.js
-                                      Ajustes de campos de fotografias
-                                      (precio_usd, destino, se quitan/renombran
-                                      lugar, fondo, procedencia, ruta_tiles).
-    1792826779_updated_categorias.js  Las categorías solo se ven si visible = true.
-    1792900000_simplificar_carga.js   Ordena los campos y pone ayudas en el
-                                      panel; fotos JPG/PNG/WEBP, máx. 50 MB,
-                                      miniaturas 100x100, 400x0, 1200x0.
-    1792910000_editores.js            Crea la colección "editores" y les da
-                                      permiso de crear y editar fotografias y
-                                      de ver también las piezas ocultas.
-    1792920000_postales_maquinas.js   Crea las colecciones "postales" y
-                                      "maquinas_de_escribir" (mismos campos
-                                      comunes y permisos que fotografias, más
-                                      los propios) y sus categorías en el menú
-                                      (orden 2 y 3).
-    1792930000_postales_color.js      Agrega a postales el campo "color"
-                                      (lista, para el filtro de la tienda) y
-                                      lo completa en las 4 postales cargadas.
-    1792940000_fuente.js              Agrega el campo interno "fuente" (oculto:
-                                      solo lo ven los administradores) a las
-                                      tres colecciones de piezas.
-    1792950000_editores_eliminan.js   Los editores pueden eliminar piezas de
-                                      las tres colecciones (antes solo los
-                                      administradores).
-    1792960000_editores_listan_ocultas.js  Los editores pueden LISTAR las
-                                      piezas ocultas (para el panel). El
-                                      público sigue viendo solo las visibles.
-    1793000000_piezas_unificadas.js   BASE ÚNICA: crea "colecciones",
-                                      "terminos" y "piezas", agrega
-                                      categorias.campos, mueve las piezas de
-                                      las tres colecciones viejas (mismo id y
-                                      fotos) y las BORRA. No se deshace: para
-                                      volver atrás, restaurar el backup
-                                      pb_data_20261030_002219_antes_piezas_unificadas.
-                                      (Las migraciones anteriores crean las
-                                      colecciones viejas; quedan como historia.)
-
-  Las migraciones nuevas se aplican al reiniciar PocketBase.
+  datos/       Copia fija de la base anterior (ver sección 4). Ya no la usan
+               las páginas de piezas; solo las listas de cargar.html.
 
 
 ==============================================================================
-4. DATOS EN POCKETBASE
+4. DATOS (tienda/datos/)
 ==============================================================================
 
-  UNA SOLA BASE PARA LA TIENDA Y EL MUSEO. Todas las piezas están en la
-  colección "piezas"; la tienda muestra las de destino "Venta".
+  Es una copia fija, exportada de la base anterior antes de retirarla. Desde
+  2026-11-19 las piezas se leen de Supabase: piezas.json y fotos/ se guardan
+  solo como fuente para pasar las 219 fotografías del catalogador a la base
+  de Francisco; cargar.html todavía usa categorias, colecciones y terminos
+  para armar su formulario de demostración. Los campos "id", "collectionId",
+  "collectionName", "created" y "updated" vienen de la base anterior
+  (PocketBase); las fotos de cada pieza están en datos/fotos/<id>/.
 
-  categorias   nombre, slug, descripcion, orden, visible y CAMPOS: la lista
-               de campos propios de la categoría (los usan la carga, la
-               ficha y los filtros). Cada campo es:
+  categorias.json   nombre, slug, descripcion, orden, visible y CAMPOS: la
+               lista de campos propios de la categoría (los usan la carga,
+               la ficha y los filtros). Cada campo es:
                  { "clave": "encuadre", "etiqueta": "Encuadre",
                    "tipo": "termino" | "texto",
                    "multiple": true   (se puede elegir más de un término),
@@ -473,12 +338,11 @@ tienda/pocketbase/  (servidor y base de datos)
                                        lista; se usa para las firmas),
                    "ayuda": "texto de ayuda para la carga" }
                Hoy: Fotografías (1), Postales (2), Máquinas de escribir (3).
-               Los campos de cada una están en 1793000000_piezas_unificadas.js.
 
-  colecciones  nombre, slug, descripcion. Fondo o colección de origen
-               (F. Bixio y Cia., Bixio y Castiglioni, Fondo Bixio...).
+  colecciones.json  nombre, slug, descripcion. Fondo o colección de origen
+               (F. Bixio y Cia., Bixio y Castiglioni...).
 
-  terminos     VOCABULARIO CONTROLADO: cada valor se escribe una sola vez y
+  terminos.json  VOCABULARIO CONTROLADO: cada valor se escribe una sola vez y
                las piezas lo eligen de la lista (así "E. Bixio" y "Bixio, E."
                no quedan como dos autores distintos).
                  tipo       la "clave" del campo (autor, encuadre, marca...).
@@ -487,77 +351,53 @@ tienda/pocketbase/  (servidor y base de datos)
                  coleccion  solo para listas propias de una colección (firmas).
                  variantes  otras formas de escribirlo, separadas por coma;
                             el buscador también las encuentra.
-               Único por tipo + nombre + coleccion.
 
-  piezas       imagenes, caras (qué muestra cada foto, mismo orden),
-               titulo*, inventario* (ÚNICO EN TODO EL MUSEO), categoria*,
-               coleccion, destino, precio_usd, estado, visible, descripcion,
-               fecha (texto, como se muestra), anio_desde / anio_hasta (los
-               calcula el hook fecha.js), medidas, inscripciones,
-               terminos (los valores de los campos propios de tipo
-               "termino"), ficha (los de tipo "texto", ej.
-               {"modelo": "Lettera 22"}), archivo_master (ruta del TIF en el
-               disco de archivo), fuente (interno, oculto).
-               (* obligatorio. Medidas es obligatorio en cargar.html pero no
-               en la base: las fotos importadas no lo tienen.)
-  editores     email, contraseña, nombre (cuentas para cargar.html).
+  piezas.json  imagenes, caras (qué muestra cada foto, mismo orden), titulo,
+               categoria, coleccion, destino, precio_usd, estado, visible,
+               descripcion, fecha (texto, como se muestra), anio_desde /
+               anio_hasta, medidas, inscripciones, terminos (los valores de
+               los campos propios de tipo "termino"), ficha (los de tipo
+               "texto", ej. {"modelo": "Lettera 22"}), archivo_master (ruta
+               del TIF en el disco de archivo).
+               NO trae el N.º de inventario (era interno: la base anterior
+               no lo devolvía al público).
 
-  CÓMO AGREGAR UNA CATEGORÍA (sin tocar código): crear su registro en
-  categorias (panel de PocketBase) con visible = sí y su lista de campos.
-  Aparece sola en la tienda, la carga, la ficha y el panel.
-  CÓMO AGREGAR UN CAMPO A UNA CATEGORÍA: sumarlo a su lista de campos.
-  CÓMO CORREGIR UN VALOR MAL ESCRITO: editarlo en "terminos": cambia en
-  todas las piezas que lo usan. Para unir dos que son el mismo, pasar las
-  piezas al bueno y borrar el otro (solo administradores).
-
-  Qué ve la web pública: categorías con visible = true; piezas con
-  visible = true (y en la tienda, solo las de destino "Venta");
-  colecciones y términos, todos. El N.º de inventario y "fuente" no se
-  devuelven al público.
+  REGLAS QUE CUMPLÍA EL SERVIDOR ANTERIOR (hay que rehacerlas en la base
+  nueva; el código viejo está en git show 51cc961, carpeta
+  tienda/pocketbase/pb_hooks/):
+    - Pieza sin destino => "Sin Definir".
+    - Destino "Venta" => exige precio_usd > 0 y, sin estado, "Disponible".
+    - anio_desde / anio_hasta se calculan del texto de la fecha: "1895" ->
+      1895-1895, "c. 1900" -> 1900, "1915-1920" -> 1915-1920.
+    - El N.º de inventario es único en todo el museo y no se devuelve a la
+      web pública, solo a editores y administradores.
+    - El público solo ve categorías y piezas con visible = true.
 
 
 ==============================================================================
 5. PIEZAS CARGADAS
 ==============================================================================
 
-  Desde el 2026-10-30 la base tiene SOLO PIEZAS REALES. Las 26 piezas de
-  ejemplo del prototipo (FOT/POS/MAQ, con datos inventados e imágenes de
-  Wikimedia Commons) se borraron junto con sus términos y colecciones
-  inventados; quedan en el backup pb_data_20261030_004446_antes_borrar_ejemplos.
-  Se conservaron las opciones genéricas de "Funcionamiento" (máquinas) y
-  "Circulación" (postales).
-
-  N.º DE INVENTARIO: único en todo el museo. Falta definir la numeración
-  real (ver HOJA_DE_RUTA.txt). PocketBase guarda cada foto con su nombre en
-  minúsculas, "_" y un sufijo al azar; es su forma de evitar nombres repetidos.
-
-  FOTOGRAFÍAS IMPORTADAS DEL CATALOGADOR (2026-10-30, importar_catalogador.py):
-  219 piezas: 136 de "F. Bixio y Cia." y 83 de "Bixio y Castiglioni".
+  Hoy el sitio muestra 219 FOTOGRAFÍAS del catalogador de Francisco
+  (repositorio frankhode/prodigo-catalogador, que sigue intacto y es la
+  fuente original): 136 de "F. Bixio y Cia." y 83 de "Bixio y Castiglioni".
   - Cada pieza es un grupo de imágenes del catalogador con UN frente (más
-    sus reversos, tapas, etc., en "caras"). Las 35 imágenes sin frente
-    quedaron afuera, igual que en el visor de Francisco.
-  - inventario = carpeta/archivo del TIF sin extensión (bixio/img024);
-    archivo_master = la ruta del TIF (bixio/img024.tif). Si el museo usa
-    otra numeración, hay que renumerarlas.
+    sus reversos, tapas, etc., en "caras").
   - titulo: armado con los datos ("Retrato individual, 1918"); conviene
     reemplazarlo por uno descriptivo.
-  - destino "Museo Miranda" (todas las del catalogador van a esa sede;
-    constante DESTINO en importar_catalogador.py) y visible = sí.
-  - PROVISORIO desde 2026-10-30: para que la tienda no se vea vacía, las
-    219 están en "Venta" sin precio (se muestra "Consultar precio") y el
-    hook venta.js acepta Venta sin precio (cargar.html lo sigue pidiendo).
-    Se revierte al cargar los artículos reales de la tienda: ver
-    HOJA_DE_RUTA.txt, Etapa 1. Las fichas nuevas que se importen entran
-    igual a Museo Miranda.
-  - notes de cada imagen -> inscripciones (con la cara adelante:
-    "Reverso: ..."). number -> ficha.numero_original. Firmas: de todas las
-    caras (el sello suele estar en el reverso). Color: byn -> "Blanco y
-    negro", sepia -> "Sepia", iluminado -> "Coloreada a mano" (los mismos
-    nombres que en postales).
+  - archivo_master = la ruta del TIF (bixio/img024.tif).
+  - Fotos reducidas (lado mayor 1200 px, JPG calidad 82), unos 38 MB.
+  - PROVISORIO: su destino real es "Museo Miranda". Figuran como "Venta"
+    sin precio (se muestra "Consultar precio") solo para que la tienda no
+    se vea vacía. Al cargarlas en la base nueva van como Museo Miranda:
+    ver HOJA_DE_RUTA.txt, Etapa 1.
+
+  N.º DE INVENTARIO: único en todo el museo. Falta definir la numeración
+  real (ver HOJA_DE_RUTA.txt).
 
 
 ==============================================================================
-6. VERSIÓN DE EXHIBICIÓN EN GITHUB PAGES (prototipo publicado)
+6. PUBLICACIÓN (GITHUB PAGES)
 ==============================================================================
 
   Dirección: https://prodigo.com.ar (dominio propio, comprado en NIC Argentina;
@@ -565,51 +405,16 @@ tienda/pocketbase/  (servidor y base de datos)
   maximoceballos76.github.io, en "DNS only"). La dirección vieja
   https://maximoceballos76.github.io/prodigo/ redirige al dominio.
 
-  GitHub Pages solo sirve archivos fijos: no puede correr PocketBase. Desde
-  2026-10-30 la versión publicada se conecta al PocketBase público (túnel,
-  ver sección 1) y funciona completa: tienda, ficha, carga y panel. Lo que
-  sigue describe el MODO DEMOSTRACIÓN, que se activa solo si el servidor no
-  responde al abrir la página (PC apagada o PocketBase cerrado), o si
-  PB_PUBLICO queda vacío en api.js. En ese modo la versión publicada es de
-  SOLO LECTURA:
-    - Funcionan: portada, tienda, filtros y fichas de pieza.
-    - admin.html y cargar.html funcionan en MODO DEMOSTRACIÓN (sesion.js):
-      se entra sin contraseña, arriba aparece un cartel que lo avisa, el
-      panel lista las piezas de tienda/datos/ y el formulario se puede
-      completar y revisar, pero guardar y eliminar NO cambian nada (muestran
-      la confirmación y aclaran que es una demostración).
-      Direcciones: .../prodigo/admin.html y .../prodigo/cargar.html
-    - El N.º de inventario no viene en tienda/datos/ (la API pública lo
-      oculta): en el panel de la demo no se ve.
-    - La demo solo tiene las piezas en venta, con las fotos reducidas
-      (lado mayor 1200 px, JPG calidad 82): hoy las 219 fotografías
-      provisorias, unos 38 MB.
-
-  CÓMO FUNCIONA
-  - tienda/api.js detecta si la página está publicada (cualquier dirección que no sea
-    localhost/127.0.0.1) y, si el servidor no responde (MODO_DEMO), y en
-    ese caso lee tienda/datos/*.json (categorias, colecciones, terminos,
-    piezas) en vez de llamar a PocketBase; las
-    fotos salen de tienda/datos/fotos/<id de la pieza>/.
-  - tienda/datos/ lo genera exportar_demo.py (en la raíz del proyecto) a
-    partir de la API PÚBLICA de PocketBase: solo piezas visibles, sin N.º de
-    inventario ni campo fuente.
-  - .github/workflows/pages.yml publica la carpeta tienda/ (sin
-    tienda/pocketbase/) en GitHub Pages en cada push a main.
-  - .gitignore impide subir la base de datos (pb_data), los backups y
-    pocketbase.exe.
+  .github/workflows/pages.yml publica la carpeta tienda/ en GitHub Pages en
+  cada push a main (en 1-2 minutos). Lo publicado es lo mismo que se ve en
+  local: solo lectura, con admin.html y cargar.html en modo demostración.
 
   CACHÉ DEL NAVEGADOR (importante al publicar cambios de código)
   GitHub Pages deja que el navegador guarde cada archivo hasta 10 minutos.
   Si una página nueva se combina con un api.js o style.css viejo, la página
   falla. Por eso las páginas cargan los archivos con un número de versión
-  (api.js?v=4, style.css?v=4, cabecera.js?v=4, sesion.js?v=4).
+  (api.js?v=5, style.css?v=5, cabecera.js?v=5, sesion.js?v=5).
   CADA VEZ QUE SE PUBLIQUE UN CAMBIO EN api.js, sesion.js, cabecera.js O
-  style.css: subir ese número (?v=3, ?v=4...) en las 5 páginas (index,
+  style.css: subir ese número (?v=5, ?v=6...) en las 5 páginas (index,
   tienda, pieza, cargar, admin). Los datos (datos/*.json) no lo necesitan:
   se piden siempre revalidados ("no-cache", en api.js > demo()).
-
-  PARA ACTUALIZAR LA DEMO CON LOS DATOS NUEVOS
-    1. Con PocketBase corriendo:   python exportar_demo.py
-    2. Subir los cambios (commit + push a main). En 1-2 minutos se publica.
-

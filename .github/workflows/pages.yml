@@ -1,5 +1,5 @@
-# Publica la web (carpeta tienda/, sin PocketBase) en GitHub Pages con cada push a main.
-# En Pages la web corre en modo exhibición: lee tienda/datos/ (ver exportar_demo.py).
+# Publica la web (carpeta tienda/) en GitHub Pages con cada push a main.
+# La web lee las piezas de Supabase (ver tienda/api.js).
 name: Publicar en GitHub Pages
 
 on:
@@ -24,11 +24,10 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Armar el sitio (tienda/ sin la carpeta de PocketBase)
+      - name: Armar el sitio (carpeta tienda/)
         run: |
           mkdir _site
           cp -r tienda/. _site/
-          rm -rf _site/pocketbase
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

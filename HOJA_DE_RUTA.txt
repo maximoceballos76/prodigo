@@ -1,12 +1,34 @@
 PRÓDIGO – HOJA DE RUTA
 Creada: 2026-10-24
-Última actualización: 2026-10-30
+Última actualización: 2026-11-16
 
 Lista de lo que le falta a la página, ordenada por prioridad.
 Marcar con [x] lo terminado. Agregar ideas nuevas al final de la etapa que
 corresponda (o en "Ideas sueltas" si todavía no tienen lugar).
 
 Leyenda:  [ ] pendiente   [~] en curso   [x] hecho
+
+
+==============================================================================
+ETAPA 0 – CONECTAR LA BASE DE DATOS NUEVA (SUPABASE)
+La base es la de Francisco en Supabase; las piezas se cargan en su panel
+(ver DOCUMENTACION.txt). El código anterior está en el commit 51cc961.
+==============================================================================
+
+[x] Retirada la base de datos anterior (2026-11-16): código, servidor,
+    datos locales, respaldos, scripts y túnel público.
+[x] Lectura (2026-11-19): tienda/api.js lee museum-catalog (de Francisco)
+    y tienda-catalog (nuestra, supabase/functions/).
+[ ] Miniaturas para la grilla y aplicar photo_crop (hoy la foto va entera).
+[ ] Precio y estado (Disponible / Reservada) para la tienda: la base de
+    Francisco no los tiene. Acordarlo con él.
+[ ] Mail real en "Consultar por esta pieza" (hoy contacto@ejemplo.com).
+[ ] Decidir qué pasa con nuestro cargar.html y admin.html (hoy demostración):
+    la carga real es el panel de Francisco.
+[ ] Cargar las 219 fotografías del catalogador de Francisco. El importador
+    anterior sirve de guía: git show 51cc961:importar_catalogador.py
+[ ] Decidir qué pasa con tienda/datos/ (38 MB de fotos en el repositorio)
+    una vez cargadas las 219 fotografías en Supabase.
 
 
 ==============================================================================
@@ -26,37 +48,27 @@ ETAPA 1 – ARREGLAR LO QUE HOY ESTÁ A MEDIAS
 [ ] PROVISORIO – REVERTIR AL CARGAR LOS ARTÍCULOS REALES DE LA TIENDA:
     desde 2026-10-30 las 219 fotos del catalogador de Francisco están en la
     tienda (destino "Venta", sin precio: "Consultar precio") solo para que
-    el sitio no se vea vacío. Su destino real es Museo Miranda. Al cargar
-    los primeros artículos reales:
-      1. Pasar esas 219 piezas a "Museo Miranda" (son las que tienen
-         fuente "Catalogador de colecciones fotográficas...").
-      2. En pb_hooks/venta.js, volver a activar la regla comentada que
-         exige precio > 0 para Venta, y reiniciar PocketBase.
-      3. python exportar_demo.py (para la demo de GitHub Pages).
+    el sitio no se vea vacío. Su destino real es Museo Miranda. Hoy están
+    así en tienda/datos/piezas.json. Al cargarlas en la base nueva:
+      1. Cargarlas con destino "Museo Miranda".
+      2. Exigir precio > 0 para Venta en las reglas de la base.
 [ ] Cargar las primeras piezas reales en venta.
-[x] Visor de Francisco (museo) conectado a PocketBase: update-francisco/
-    (2026-10-30). Falta copiarlo a su repositorio y cambiar PB_URL por la
-    dirección pública cuando PocketBase esté publicado.
-[ ] Catalogador de Francisco: adaptarlo para que guarde directo en
-    PocketBase (hoy guarda en GitHub y se pasa con importar_catalogador.py).
-    Hay que definir con él cómo su ficha por imagen pasa a la pieza con
-    todas sus caras, y cómo se manejan los borradores.
+[ ] Visor y catalogador de Francisco: definir con él si leen y guardan en
+    la base nueva (hoy el catalogador guarda en GitHub). Hay que definir
+    cómo su ficha por imagen pasa a la pieza con todas sus caras, y cómo
+    se manejan los borradores.
 [ ] Piezas "Vendida": hoy siguen apareciendo en la tienda como cualquier
     otra. Decidir: ocultarlas, o mostrarlas con el cartel "Vendida" y sin
     botón de consulta.
 [x] Borrado tienda/piezas.js (datos de ejemplo viejos).
-[ ] Crear las cuentas de editores reales desde el panel de PocketBase.
 
 
 ==============================================================================
-ETAPA 2 – BASE DE DATOS (antes de cargar las ~3500 piezas del museo)
-Reestructurar ahora, con ~26 piezas de ejemplo, es barato; con 3500 cargadas
-sería una migración de datos de verdad. PocketBase alcanza de sobra para este
-volumen: no hace falta cambiar de herramienta.
+ETAPA 2 – ESTRUCTURA DE LOS DATOS (antes de cargar las ~3500 piezas)
+Lo marcado [x] se hizo en la base anterior: es el diseño a repetir en la
+base nueva (ver DOCUMENTACION.txt, 4).
 ==============================================================================
 
-[x] Fijar la versión de PocketBase (0.40.6): anotada al principio de
-    DOCUMENTACION.txt, con el procedimiento para actualizar.
 [x] Base única para tienda y museo (2026-10-30): una sola colección
     "piezas" con relación a "categorias"; inventario único en todo el
     museo; nueva categoría o campo = editar categorias.campos, sin código.
@@ -65,19 +77,13 @@ volumen: no hace falta cambiar de herramienta.
 [x] Vocabulario controlado: "terminos" (autor, encuadre, marca, editorial,
     firma de estudio...) y "colecciones", en vez de texto libre.
 [x] Fecha: anio_desde / anio_hasta se calculan solos desde el texto.
-[x] Adaptados api.js, cargar.html, admin.html, tienda.html, pieza.html,
-    pb_hooks/, exportar_demo.py y la demo (tienda/datos/).
 [x] Filtros de la tienda iguales a los del visor de colecciones
     fotográficas de Francisco (autor, personas, encuadre, orientación,
     color, ambiente, objetos, destacados, firma del estudio, período...),
     con cantidad por opción y buscador en las listas largas.
-[x] Importadas las 219 fotografías catalogadas en el catalogador de
-    Francisco (importar_catalogador.py; se puede volver a correr).
 [ ] Decidir con Francisco cómo sigue el catalogador: lo ideal es que guarde
-    directo en PocketBase y que su visor lea de PocketBase, así cada pieza
-    se cataloga una sola vez. Mientras tanto, correr
-    importar_catalogador.py cada vez que cargue fichas nuevas (solo agrega
-    las nuevas; no actualiza las ya importadas).
+    directo en la base nueva y que su visor lea de ahí, así cada pieza se
+    cataloga una sola vez.
 [ ] Fotos importadas: revisar los títulos (son automáticos, ej. "Retrato
     individual, 1918"), definir su N.º de inventario real (hoy es la ruta
     del TIF, ej. bixio/img024).
@@ -158,42 +164,15 @@ ETAPA 6 – PUBLICAR LA PÁGINA (producción)
     https://maximoceballos76.github.io/prodigo/ (ver DOCUMENTACION.txt, 6).
 [x] Dominio propio prodigo.com.ar (NIC Argentina, DNS en Cloudflare plan
     gratis) apuntando a GitHub Pages.
-[ ] api.prodigo.com.ar con Cloudflare Tunnel (reemplaza a Tailscale Funnel;
-    cambiar PB_PUBLICO en api.js y PB_URL en update-francisco/remote.js).
-[ ] Cerrar el panel /_/ de PocketBase con Cloudflare Access, activar el
-    límite de pedidos de PocketBase y cambiar la contraseña de test@test.com.
 [ ] Correo contacto@prodigo.com.ar con Cloudflare Email Routing.
-[x] PROVISORIO (2026-10-30): PocketBase público por un túnel de Tailscale
-    desde la PC de Maxi (https://desktop-e020bk9.taila973ce.ts.net). El
-    sitio publicado ya guarda en la base: Francisco y el dueño pueden cargar
-    piezas desde sus computadoras. Depende de que esa PC esté prendida con
-    PocketBase abierto (iniciar_servidor.bat); si no, el sitio muestra la
-    copia fija y los formularios no guardan.
-[ ] Contraseña fuerte para la cuenta de prueba test@test.com (es la que
-    usan Francisco y el dueño) y para el administrador, ahora que el
-    formulario y el panel de PocketBase están en internet.
-[ ] Respaldos automáticos de pb_data: urgente ahora que cargan varias
-    personas (ver más abajo).
-[ ] Elegir hosting definitivo para PocketBase, que no dependa de una PC
-    (necesita un servidor que quede prendido y con disco persistente: VPS,
-    Fly.io con volume, PocketHost, etc.; no sirven Vercel, Netlify ni
-    GitHub Pages). Al mudarlo: cambiar PB_PUBLICO en tienda/api.js y
-    PB_URL en el remote.js del visor de Francisco.
-[ ] En un VPS: dejar PocketBase como servicio (systemd) para que arranque
-    solo y se levante si se cae; HTTPS con "pocketbase serve dominio" o con
-    Caddy / nginx adelante.
+[ ] Contraseñas fuertes para las cuentas de editores y administradores de
+    la base nueva (el formulario y el panel están en internet).
 [ ] Calcular cuánto van a ocupar las fotos web de las ~3500 piezas y
-    decidir si van en el disco del servidor o en un almacenamiento tipo S3
-    (Cloudflare R2, Backblaze), que PocketBase ya soporta.
-[ ] Dominio propio y HTTPS.
-[ ] Configurar en PocketBase el acceso solo desde el dominio de la web.
-[ ] Copias de seguridad automáticas de pb_data y de las fotos subidas
-    (hoy son manuales, en backups/). PocketBase trae respaldos
-    programados, al disco o a S3.
+    decidir dónde se guardan.
 [ ] Copias de seguridad automáticas de los TIF originales. Viven en un
-    disco duro, fuera de PocketBase (la base solo guarda el nombre del
-    archivo en "archivo_master"). Definir dónde va la copia (otro disco,
-    la nube) y cada cuánto se hace.
+    disco duro, fuera de la base (que solo guarda el nombre del archivo en
+    "archivo_master"). Definir dónde va la copia (otro disco, la nube) y
+    cada cuánto se hace.
 [ ] Título, descripción e imagen para cuando se comparte un link
     (WhatsApp, redes) y para buscadores. Ojo: la ficha arma el contenido
     con JavaScript, y algunas redes no lo leen; puede hacer falta una
@@ -221,17 +200,13 @@ ETAPA 7 – MÁS ADELANTE (si el proyecto lo necesita)
 IDEAS SUELTAS (agregar acá lo que vaya surgiendo)
 ==============================================================================
 
-- Pasar de PocketBase a PostgreSQL / MySQL solo si aparece alguno de
-  estos casos: mucho tráfico con muchas compras a la vez, informes
-  complejos que crucen muchas tablas, o un hosting que solo ofrezca
-  PHP + MySQL. Los datos salen fácil (PocketBase usa SQLite).
 
 
 ==============================================================================
 HECHO
 ==============================================================================
 
-[x] Catálogo conectado a PocketBase, con categorías.
+[x] Catálogo con categorías.
 [x] Ficha de pieza con varias fotos y datos de catalogación.
 [x] Carga de piezas para editores (cargar.html) con login.
 [x] Categorías Postales y Máquinas de escribir, con sus campos propios.

@@ -7,12 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
 </head>
 <body data-theme="papel" data-seccion="tienda">
 
   <header class="cabecera" id="cabecera"></header>
-  <script src="cabecera.js?v=4"></script>
+  <script src="cabecera.js?v=5"></script>
 
   <div class="disposicion">
     <aside class="lateral" id="lateral" aria-label="Categorías y filtros">
@@ -63,7 +63,7 @@
   </div>
   <div class="velo" id="velo" hidden></div>
 
-  <script src="api.js?v=4"></script>
+  <script src="api.js?v=6"></script>
   <script>
     const TODAS = "todas";
     let categorias = [];
@@ -194,7 +194,9 @@
       $("cantidad").textContent = visibles.length + (visibles.length === 1 ? " pieza" : " piezas");
 
       if (!visibles.length) {
-        grilla.innerHTML = Object.keys(filtros).length || periodo || $("busqueda").value.trim()
+        grilla.innerHTML = !piezas.length
+          ? `<div class="vacio"><h1>La tienda abre pronto</h1><p>Estamos preparando las primeras piezas en venta.</p></div>`
+          : Object.keys(filtros).length || periodo || $("busqueda").value.trim()
           ? `<p>Ninguna pieza coincide con lo elegido.</p>`
           : `<p>Todavía no hay piezas en venta en esta categoría.</p>`;
         return;
@@ -303,9 +305,7 @@
         pintar();
       } catch (err) {
         console.error(err);
-        grilla.innerHTML = `<div class="vacio"><h1>No se pudo cargar el catálogo</h1><p>${MODO_DEMO
-          ? "Probá recargar la página en un momento."
-          : "Revisá que PocketBase esté corriendo y que la dirección en api.js sea la correcta."}</p></div>`;
+        grilla.innerHTML = `<div class="vacio"><h1>No se pudo cargar el catálogo</h1><p>Probá recargar la página en un momento.</p></div>`;
       }
     }
     iniciar();

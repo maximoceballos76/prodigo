@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <style>
     .panel { max-width: 72rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 5rem; }
     .panel h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.1; }
@@ -120,7 +120,7 @@
 <body data-theme="papel">
 
   <header class="cabecera" id="cabecera"></header>
-  <script src="cabecera.js?v=4"></script>
+  <script src="cabecera.js?v=5"></script>
 
   <main class="panel">
 
@@ -184,8 +184,8 @@
   </main>
   <div class="velo" id="velo" hidden></div>
 
-  <script src="api.js?v=4"></script>
-  <script src="sesion.js?v=4"></script>
+  <script src="api.js?v=6"></script>
+  <script src="sesion.js?v=5"></script>
   <script>
     const $ = id => document.getElementById(id);
     let sesion = null;
@@ -240,20 +240,12 @@
       $("quien").textContent = "Ingresaste como " + sesion.nombre;
       mostrar("vista-panel");
       try {
-        ({ categorias, piezas } = await cargarCatalogo({ token: sesion.token }));
+        ({ categorias, piezas } = await cargarCatalogo());
         piezas.sort((a, b) => String(a.inventario).localeCompare(String(b.inventario), "es", { numeric: true }));
       } catch (err) {
         console.error(err);
-        if (err.message === "sesion") {
-          recordarSesion(null);
-          $("error-ingreso").textContent = "Tu sesión venció. Volvé a ingresar.";
-          $("error-ingreso").hidden = false;
-          return mostrar("vista-ingreso");
-        }
         $("lista").innerHTML = "";
-        return avisar(MODO_DEMO
-          ? "No se pudieron traer las piezas. Probá recargar la página en un momento."
-          : "No se pudieron traer las piezas. Revisá que PocketBase esté corriendo.");
+        return avisar("No se pudieron traer las piezas. Probá recargar la página en un momento.");
       }
       pintarTodo();
     }
@@ -266,7 +258,7 @@
     let ordenCats = "nombre"; // o "cantidad"
     let limite = POR_PAGINA;
 
-    const esMuseo = p => p.destino === "Museo Miranda" || p.destino === "Museo Ezeiza";
+    const esMuseo = p => p.destino === "Museo" || p.destino === "Museo Miranda" || p.destino === "Museo Ezeiza";
     // Filtros rápidos: [id, etiqueta, condición]. Los cuatro primeros después de "Todas" son los totales de arriba.
     const ESTADOS = [
       ["", "Todas", () => true],
@@ -376,35 +368,15 @@
     $("velo").addEventListener("click", () => cajonCats(false));
     document.addEventListener("keydown", e => { if (e.key === "Escape") cajonCats(false); });
 
-    $("lista").addEventListener("click", async e => {
+    $("lista").addEventListener("click", e => {
       const b = e.target.closest("[data-eliminar]");
       if (!b) return;
       const p = piezas.find(x => x.id === b.dataset.eliminar);
-      if (!confirm(`¿Eliminar «${p.titulo}» (${p.inventario})?\n\nSe borra la pieza con todas sus fotos y no se puede deshacer.`)) return;
-      if (MODO_DEMO) {
-        piezas = piezas.filter(x => x !== p);
-        avisar(`«${p.titulo}» se eliminó (demostración: al recargar la página vuelve a aparecer).`, true);
-        return pintarTodo();
-      }
-      b.disabled = true;
-      try {
-        const r = await fetch(`${PB_URL}/api/collections/piezas/records/${encodeURIComponent(p.id)}`, {
-          method: "DELETE", headers: { Authorization: sesion.token },
-        });
-        if (!r.ok) {
-          b.disabled = false;
-          return avisar(r.status === 401 || r.status === 403
-            ? "Tu sesión venció o no tenés permiso para eliminar. Cerrá sesión y volvé a ingresar."
-            : "No se pudo eliminar la pieza. Probá de nuevo.");
-        }
-        piezas = piezas.filter(x => x !== p);
-        avisar(`«${p.titulo}» se eliminó.`, true);
-        pintarTodo();
-      } catch (err) {
-        console.error(err);
-        b.disabled = false;
-        avisar("No se pudo conectar con el servidor. Revisá la conexión y probá de nuevo.");
-      }
+      if (!confirm(`¿Eliminar «${p.titulo}»?\n\nSe borra la pieza con todas sus fotos y no se puede deshacer.`)) return;
+      // Sin base de datos conectada (ver api.js): se quita solo de la lista en pantalla
+      piezas = piezas.filter(x => x !== p);
+      avisar(`«${p.titulo}» se eliminó (demostración: al recargar la página vuelve a aparecer).`, true);
+      pintarTodo();
     });
 
     // ---------- Inicio ----------

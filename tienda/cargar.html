@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <style>
     .carga { max-width: 40rem; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 5rem; }
     .carga h1 { font-family: "Newsreader", Georgia, serif; font-weight: 500; font-size: 2rem; margin-bottom: 0.25rem; }
@@ -88,7 +88,7 @@
 <body data-theme="papel">
 
   <header class="cabecera" id="cabecera"></header>
-  <script src="cabecera.js?v=4"></script>
+  <script src="cabecera.js?v=5"></script>
 
   <main class="carga">
 
@@ -242,11 +242,11 @@
     </section>
   </main>
 
-  <script src="api.js?v=4"></script>
-  <script src="sesion.js?v=4"></script>
+  <script src="api.js?v=6"></script>
+  <script src="sesion.js?v=5"></script>
   <script>
     const $ = id => document.getElementById(id);
-    let sesion = null;   // { token, nombre, coleccion }
+    let sesion = null;   // { nombre }
     let fotos = [];      // en orden: { archivo, vista, cara } si es nueva, { guardada, vista, cara } si ya estaba en el servidor
     let quitadas = [];   // nombres de fotos ya guardadas que se quitaron (solo al modificar)
     let sinGuardar = false;
@@ -256,7 +256,6 @@
     const NUEVO = "__nuevo";   // opción "Otro (escribir)…" de las listas
     const SEPARADOR = ";";     // para escribir varios valores nuevos en un campo de elección múltiple
     const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true });
-    const slugDe = s => normalizar(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
     // Modificar / eliminar: cargar.html?id=<id> abre esa pieza en el formulario
     const params = new URLSearchParams(location.search);
@@ -317,9 +316,7 @@
 
     // Categorías, colecciones y términos (una vez por sesión; los nuevos se suman al guardar)
     async function cargarListas() {
-      [categorias, colecciones, terminos] = MODO_DEMO
-        ? await Promise.all(["categorias", "colecciones", "terminos"].map(demo))
-        : await Promise.all([pbTodos("categorias", "visible = true", sesion.token), pbTodos("colecciones", "", sesion.token), pbTodos("terminos", "", sesion.token)]);
+      [categorias, colecciones, terminos] = await Promise.all(["categorias", "colecciones", "terminos"].map(demo));
       categorias.sort((a, b) => a.orden - b.orden);
       colecciones.sort(porNombre);
       terminos.sort(porNombre);
@@ -340,9 +337,7 @@
       } catch (err) {
         console.error(err);
         form.hidden = true;
-        $("error-general").textContent = err.message === "sesion"
-          ? "Tu sesión venció. Cerrá sesión y volvé a ingresar."
-          : "No se pudo conectar con el servidor. Probá de nuevo en un momento.";
+        $("error-general").textContent = "No se pudieron leer los datos. Probá recargar la página en un momento.";
         $("error-general").hidden = false;
         return;
       }
@@ -354,7 +349,7 @@
     async function cargarPieza() {
       let p;
       try {
-        p = await obtenerPieza(edicion.id, sesion.token);
+        p = await obtenerPieza(edicion.id);
       } catch (err) {
         console.error(err);
         form.hidden = true;
@@ -427,9 +422,6 @@
 
     const form = $("form-pieza");
     const ambito = () => form.querySelector("input[name=ambito]:checked")?.value || "";
-    // Valor del campo destino de la base: "Venta" para la tienda, la sede para el museo
-    const destino = () => ambito() === "tienda" ? DESTINO_VENTA
-      : ambito() === "museo" ? form.querySelector("input[name=sede]:checked").value : "";
 
     // Muestra solo lo que corresponde a museo o a tienda
     function actualizarBloques() {
@@ -561,13 +553,6 @@
       return errores;
     }
 
-    const MENSAJES = {
-      validation_not_unique: "Ya hay otra pieza con este dato. Tiene que ser distinto.",
-      validation_required: "Este dato es obligatorio.",
-      validation_invalid_mime_type: "Solo se aceptan fotos JPG, PNG o WEBP.",
-      validation_file_size_limit: "Alguna foto es demasiado pesada (máximo 50 MB).",
-    };
-
     function mostrarErrores(errores) {
       let primero = null;
       const sinCampo = [];
@@ -581,167 +566,26 @@
 
     // ---------- Guardar ----------
 
-    async function crearRegistro(coleccion, datos) {
-      const r = await fetch(`${PB_URL}/api/collections/${coleccion}/records`, {
-        method: "POST", headers: { Authorization: sesion.token, "Content-Type": "application/json" }, body: JSON.stringify(datos),
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw Object.assign(new Error(d.message || "No se pudo guardar"), { status: r.status });
-      return d;
-    }
+    // Sin base de datos conectada (ver api.js): el formulario revisa los datos pero no guarda ni elimina.
+    // La lógica de guardado anterior (crear colección y términos nuevos, subir fotos) está en el
+    // historial de git: git show 51cc961:tienda/cargar.html
 
-    // Colección elegida; si se escribió una nueva (y no existe ya con ese nombre), se crea
-    async function coleccionElegida() {
-      if ($("coleccion").value !== NUEVO) return $("coleccion").value;
-      const nombre = $("coleccion-nueva").value.trim();
-      let c = colecciones.find(x => normalizar(x.nombre) === normalizar(nombre));
-      if (!c) {
-        c = await crearRegistro("colecciones", { nombre, slug: slugDe(nombre) });
-        colecciones.push(c);
-        colecciones.sort(porNombre);
-      }
-      return c.id;
-    }
-
-    // Término de una lista; si se escribió uno nuevo (y no existe ya, sin importar mayúsculas ni tildes), se crea
-    async function terminoId(campo, nombre, colec) {
-      const deColec = campo.porColeccion ? colec : "";
-      let t = terminos.find(x => x.tipo === campo.clave && (x.coleccion || "") === deColec && normalizar(x.nombre) === normalizar(nombre));
-      if (!t) {
-        t = await crearRegistro("terminos", { tipo: campo.clave, nombre, coleccion: deColec });
-        terminos.push(t);
-        terminos.sort(porNombre);
-      }
-      return t.id;
-    }
-
-    // Términos elegidos (ids) y datos de texto (ficha) de los campos propios
-    async function leerFicha(colec) {
-      const estado = leerPropios(), ids = [], ficha = {};
-      for (const c of camposDe(categoria())) {
-        const e = estado[c.clave];
-        if (!e) continue;
-        if (c.tipo === "texto") { if (e.texto.trim()) ficha[c.clave] = e.texto.trim(); continue; }
-        ids.push(...e.ids);
-        const nuevos = c.multiple ? e.nuevo.split(SEPARADOR) : [e.nuevo];
-        for (const n of nuevos.map(s => s.trim()).filter(Boolean)) ids.push(await terminoId(c, n, colec));
-      }
-      return { ids: [...new Set(ids)], ficha };
-    }
-
-    form.addEventListener("submit", async e => {
+    form.addEventListener("submit", e => {
       e.preventDefault();
       limpiarErrores();
       const errores = revisar();
       if (Object.keys(errores).length) return mostrarErrores(errores);
-      if (MODO_DEMO) return mostrarDemo(edicion ? "¡Cambios guardados!" : "¡Pieza guardada!", fotos[0].vista,
+      mostrarDemo(edicion ? "¡Cambios guardados!" : "¡Pieza guardada!", fotos[0].vista,
         `«${$("titulo").value.trim()}» pasó todas las revisiones. En la versión real quedaría guardada en la base de datos; en esta demostración no se guarda.`);
-
-      const boton = $("guardar");
-      const textoBoton = boton.textContent;
-      boton.disabled = true;
-      boton.textContent = "Guardando…";
-      try {
-        const colec = await coleccionElegida();
-        const { ids, ficha } = await leerFicha(colec);
-
-        const datos = new FormData();
-        form.querySelectorAll("input[type=text][name], textarea[name]").forEach(el => datos.append(el.name, el.value.trim()));
-        datos.append("categoria", categoria().id);
-        datos.append("coleccion", colec);
-        datos.append("destino", destino());
-        if (ambito() === "tienda") {
-          datos.append("precio_usd", leerPrecio($("precio").value));
-          datos.append("estado", form.querySelector("input[name=estado]:checked").value);
-        }
-        datos.append("visible", $("visible").checked);
-        if (ids.length) ids.forEach(id => datos.append("terminos", id));
-        else datos.append("terminos", "");
-        datos.append("ficha", JSON.stringify(ficha));
-        // Las fotos ya guardadas quedan primero y las nuevas se agregan al final: el mismo orden que "fotos"
-        datos.append("caras", JSON.stringify(fotos.map(f => f.cara || "")));
-        if (edicion) {
-          // PocketBase: "imagenes-" borra fotos guardadas, "imagenes+" agrega nuevas al final
-          quitadas.forEach(nombre => datos.append("imagenes-", nombre));
-          fotos.filter(f => f.archivo).forEach(f => datos.append("imagenes+", f.archivo));
-        } else {
-          fotos.forEach(f => datos.append("imagenes", f.archivo));
-        }
-
-        const url = `${PB_URL}/api/collections/piezas/records` + (edicion ? "/" + encodeURIComponent(edicion.id) : "");
-        const r = await fetch(url, { method: edicion ? "PATCH" : "POST", headers: { Authorization: sesion.token }, body: datos });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw Object.assign(new Error(d.message || "No se pudo guardar. Probá de nuevo."), { status: r.status, data: d.data });
-
-        sinGuardar = false;
-        ambitoPreferido = ambito();
-        mostrarListo(d);
-      } catch (err) {
-        console.error(err);
-        if (err.status === 401 || err.status === 403) {
-          errorGeneral("Tu sesión venció o no tenés permiso para cargar piezas. Cerrá sesión y volvé a ingresar (los datos de esta pieza no se pierden si no recargás la página).");
-        } else if (err.status) {
-          const porCampo = {};
-          for (const [campo, e] of Object.entries(err.data || {})) porCampo[campo] = MENSAJES[e.code] || e.message;
-          // Sin errores por campo: mensaje de las reglas del servidor (por ejemplo, el precio para la venta)
-          if (Object.keys(porCampo).length) mostrarErrores(porCampo); else errorGeneral(err.message);
-        } else {
-          errorGeneral("No se pudo conectar con el servidor. Revisá la conexión y probá de nuevo.");
-        }
-      } finally {
-        boton.disabled = false;
-        boton.textContent = textoBoton;
-      }
     });
 
-    $("eliminar").addEventListener("click", async () => {
+    $("eliminar").addEventListener("click", () => {
       if (!confirm(`¿Eliminar «${edicion.titulo}»?\n\nSe borra la pieza con todas sus fotos y no se puede deshacer.`)) return;
-      if (MODO_DEMO) return mostrarDemo("Pieza eliminada", "",
+      mostrarDemo("Pieza eliminada", "",
         `En la versión real, «${edicion.titulo}» se eliminaría de la base de datos; en esta demostración no se borra.`);
-      const boton = $("eliminar");
-      boton.disabled = true;
-      $("error-general").hidden = true;
-      try {
-        const r = await fetch(`${PB_URL}/api/collections/piezas/records/${encodeURIComponent(edicion.id)}`, {
-          method: "DELETE", headers: { Authorization: sesion.token },
-        });
-        if (!r.ok) {
-          return errorGeneral(r.status === 401 || r.status === 403
-            ? "Tu sesión venció o no tenés permiso para eliminar piezas. Cerrá sesión y volvé a ingresar."
-            : "No se pudo eliminar la pieza. Probá de nuevo.");
-        }
-        const titulo = edicion.titulo;
-        salirDeEdicion();
-        limpiarFormulario();
-        $("listo-titulo").textContent = "Pieza eliminada";
-        $("listo-texto").textContent = `«${titulo}» se eliminó de la base de datos.`;
-        $("listo-img").hidden = $("ver").hidden = true;
-        mostrar("vista-listo");
-      } catch (err) {
-        console.error(err);
-        errorGeneral("No se pudo conectar con el servidor. Revisá la conexión y probá de nuevo.");
-      } finally {
-        boton.disabled = false;
-      }
     });
 
-    function mostrarListo(p) {
-      const archivo = archivosDe(p)[0];
-      $("listo-img").src = archivo ? urlImagen(p, archivo, "400x0") : "";
-      $("listo-img").hidden = !archivo;
-      $("listo-titulo").textContent = edicion ? "¡Cambios guardados!" : "¡Pieza guardada!";
-      const lugar = p.destino === DESTINO_VENTA ? "la tienda" : p.destino;
-      $("listo-texto").textContent = p.visible
-        ? `«${p.titulo}» ya aparece en ${lugar}.`
-        : `«${p.titulo}» quedó guardada en ${lugar}, oculta de la web.`;
-      $("ver").hidden = !p.visible;
-      $("ver").href = `pieza.html?id=${encodeURIComponent(p.id)}`;
-      salirDeEdicion();
-      limpiarFormulario();
-      mostrar("vista-listo");
-    }
-
-    // Demo en GitHub Pages: muestra la confirmación sin guardar nada
+    // Muestra la confirmación sin guardar nada
     function mostrarDemo(titulo, foto, texto) {
       $("listo-img").src = foto;
       $("listo-img").hidden = !foto;
