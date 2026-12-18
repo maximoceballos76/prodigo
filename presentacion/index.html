@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escribir historia · Pródigo Museo Vivo</title>
+  <meta name="description" content="Cómo una colección de máquinas de escribir reconstruye la historia de la Argentina moderna: Arturo W. Boote, Underwood y más de mil objetos del archivo de Pródigo.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css?v=1">
+</head>
+<body>
+
+<header class="marca">
+  <span class="marca-nombre">Pródigo</span>
+  <span class="marca-bajada">Museo Vivo de Máquinas de Escribir</span>
+</header>
+
+<main>
+
+  <!-- 1. Portada: dos palabras unidas por una ola de objetos -->
+  <section class="escena" id="portada" style="--alto: 260vh">
+    <div class="escenario">
+      <h1 class="portada-titulo">
+        <span class="portada-palabra portada-izq">Escribir</span>
+        <span class="portada-palabra portada-der">historia</span>
+      </h1>
+      <div class="ola" id="ola" aria-hidden="true"></div>
+      <div class="portada-texto">
+        <p class="antetitulo" id="portada-cifras"></p>
+        <h2 class="titular">Así reconstruye Pródigo Museo Vivo la vida social de las máquinas de escribir.</h2>
+      </div>
+      <p class="deslizar">Deslizá hacia abajo</p>
+    </div>
+  </section>
+
+  <!-- 2. El viaje de una máquina: un objeto fijo, el relato y la línea de tiempo -->
+  <section class="escena" id="viaje" style="--alto: 760vh">
+    <div class="escenario">
+      <div class="flotantes" aria-hidden="true"></div>
+      <figure class="pieza">
+        <div class="pieza-fotos">
+          <img src="img/obj/P000012.jpg" alt="Máquina de escribir Underwood portátil negra, dentro de su estuche abierto.">
+          <img src="img/obj/P000012-3.jpg" alt="Chapa de Arturo W. Boote &amp; Cía. sobre el teclado." loading="lazy">
+          <img src="img/obj/P000012-4.jpg" alt="Chapa de Flanagan &amp; Cía., San Lorenzo 1250, Rosario." loading="lazy">
+          <img src="img/obj/P000012-5.jpg" alt="Etiqueta amarilla de un taller de reparación de Mar del Plata." loading="lazy">
+          <img src="img/obj/P000012-2.jpg" alt="La máquina con las fichas del museo: Buenos Aires, Rosario, Mar del Plata, 1934." loading="lazy">
+          <img src="img/obj/P000012-6.jpg" alt="Garantía original pegada dentro del estuche." loading="lazy">
+        </div>
+        <figcaption><b>Underwood portátil</b>, 1934<span>Inv. P000012 · Pródigo Museo Vivo</span></figcaption>
+      </figure>
+      <div class="relato">
+        <p class="paso" data-foto="0" data-hito="0">En 1934, Underwood fabricó en Estados Unidos esta máquina de escribir portátil.</p>
+        <p class="paso" data-foto="1" data-hito="1">Cruzó el océano hasta Buenos Aires. Una chapa sobre el teclado nombra a su importador: <i>Arturo W. Boote &amp; Cía.</i></p>
+        <p class="paso" data-foto="2" data-hito="2">De ahí siguió a Rosario, donde la vendió Flanagan &amp; Cía., en San Lorenzo 1250.</p>
+        <p class="paso" data-foto="3" data-hito="3">Más tarde pasó por un taller de Mar del Plata, que le dejó su etiqueta de reparación.</p>
+        <p class="paso" data-foto="4" data-hito="4">Allí la encontró Pródigo, y la máquina volvió a Buenos Aires: al barrio de Monte Castro.</p>
+        <p class="paso" data-foto="5" data-hito="4">Sus etiquetas son un archivo: cuentan cómo circulaban la tecnología y el comercio en la Argentina.</p>
+      </div>
+      <ol class="linea" aria-label="Recorrido de la máquina">
+        <li>1934</li><li>Buenos Aires</li><li>Rosario</li><li>Mar del Plata</li><li>Monte Castro</li>
+      </ol>
+      <div class="linea-avance" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <!-- 3. Transición -->
+  <section class="escena" id="mundo" style="--alto: 200vh">
+    <div class="escenario">
+      <div class="flotantes" aria-hidden="true"></div>
+      <h2 class="mundo-titulo"><i>el mundo</i> <span>de Pródigo</span></h2>
+    </div>
+  </section>
+
+  <!-- 4. Personas y marcas: nombres grandes alrededor de un objeto -->
+  <section class="escena nombres" id="hermanos" style="--alto: 240vh" data-fondo="#e1e9e6">
+    <div class="escenario">
+      <p class="nombre nombre-arriba">Samuel Boote</p>
+      <figure class="nombres-pieza">
+        <img src="img/obj/P000586.jpg" alt="Tapa del libro La Argentina a fines del siglo XIX. Fotografías de Samuel y Arturo Boote, 1880-1900." loading="lazy">
+        <figcaption><b>La Argentina a fines del siglo XIX</b>. Fotografías de Samuel y Arturo Boote, 1880–1900<span>Inv. P000586</span></figcaption>
+      </figure>
+      <figure class="nombres-detalle">
+        <img src="img/obj/P000589-3.jpg" alt="Tarjeta postal coloreada de una calle de Buenos Aires con un edificio de torre." loading="lazy">
+        <figcaption>Tarjeta postal con fotografía de Arturo W. Boote<span>Inv. P000589</span></figcaption>
+      </figure>
+      <p class="nombre nombre-abajo">Arturo W. Boote</p>
+      <p class="nota">Primero fueron fotógrafos. Los hermanos Boote registraron una Argentina en transformación: ferrocarriles, puentes, edificios y escenas urbanas y rurales.</p>
+    </div>
+  </section>
+
+  <section class="escena frase" id="florida" style="--alto: 170vh">
+    <div class="escenario">
+      <p class="frase-texto">En las calles Florida, Piedad y Cuyo convivían fotógrafos, imprentas y casas importadoras. Allí, un fotógrafo se convirtió en importador de máquinas de escribir.</p>
+    </div>
+  </section>
+
+  <section class="escena nombres" id="underwood" style="--alto: 240vh" data-fondo="#ece4d5">
+    <div class="escenario">
+      <p class="nombre nombre-arriba">John T. Underwood</p>
+      <figure class="nombres-pieza">
+        <img src="img/obj/P000014-7.jpg" alt="Máquina de escribir Underwood Nº 5 negra, de frente, sobre una base de madera." loading="lazy">
+        <figcaption><b>Underwood Nº 5</b>, 1916<span>Inv. P000014</span></figcaption>
+      </figure>
+      <figure class="nombres-detalle">
+        <img src="img/obj/P000014-26.jpg" alt="Sello rojo: Únicos agentes Arturo W. Boote &amp; Co., Buenos Aires." loading="lazy">
+        <figcaption>Sello del agente, en la misma máquina</figcaption>
+      </figure>
+      <p class="nombre nombre-abajo">Arturo W. Boote</p>
+      <p class="nota">Una de las primeras publicidades de Underwood en el país presenta a Arturo W. Boote &amp; Cía. como sus agentes generales. En 1913 ya era su agente exclusivo, en Sarmiento 478.</p>
+    </div>
+  </section>
+
+  <section class="escena detras" id="invencible" style="--alto: 240vh" data-fondo="#f0ddd5">
+    <div class="escenario">
+      <p class="detras-nombre" aria-hidden="true">Invencible</p>
+      <figure class="nombres-pieza">
+        <img src="img/obj/P000590.jpg" alt="Caja de cinta para máquinas de escribir Invencible, de Arturo W. Boote &amp; Cía., Sarmiento 478." loading="lazy">
+        <figcaption><b>Cinta para máquinas de escribir Invencible</b>, c. 1930<span>Inv. P000590</span></figcaption>
+      </figure>
+      <p class="nota">Toda máquina pedía cintas, carbónicos y repuestos. Mientras Underwood vendía los suyos como ELLWOOD, Boote creó su propia marca: Invencible.</p>
+    </div>
+  </section>
+
+  <section class="escena detras" id="homenaje" style="--alto: 240vh" data-fondo="#1e221f" data-tinta="#efe9dc">
+    <div class="escenario">
+      <p class="detras-nombre" aria-hidden="true">1861–1936</p>
+      <figure class="nombres-pieza">
+        <img src="img/obj/P000014-2.jpg" alt="Una Underwood Nº 5 frente a la lápida de Arturo W. Boote, con flores blancas." loading="lazy">
+        <figcaption><b>Homenaje a Arturo W. Boote</b>, Cementerio Británico de Buenos Aires<span>Underwood Nº 5, inv. P000014</span></figcaption>
+      </figure>
+      <p class="nota">Arturo W. Boote murió en 1936. Hoy, una Underwood Nº 5 vuelve a acompañarlo: la máquina que alguna vez fue futuro se presenta como memoria.</p>
+    </div>
+  </section>
+
+  <!-- 5. Las marcas del archivo, en racimos -->
+  <section class="escena" id="marcas" style="--alto: 320vh">
+    <div class="escenario">
+      <div class="racimos" aria-hidden="true"></div>
+      <div class="lateral">
+        <p class="lateral-texto lateral-1" id="marcas-texto-1"></p>
+        <p class="lateral-texto lateral-2">La más numerosa es Olivetti: el paso de las casas importadoras a la fabricación en el país también quedó escrito en las máquinas.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Los fondos del archivo -->
+  <section class="escena" id="fondos" style="--alto: 260vh">
+    <div class="escenario">
+      <div class="esfera" aria-hidden="true"></div>
+      <div class="lateral"><p class="lateral-texto" id="fondos-texto"></p></div>
+      <div class="listado">
+        <p class="listado-titulo">Lo que guarda el archivo</p>
+        <ol id="categorias"></ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Lo que falta investigar -->
+  <section class="escena" id="pendientes" style="--alto: 240vh">
+    <div class="escenario">
+      <canvas class="nube" aria-hidden="true"></canvas>
+      <div class="lateral"><p class="lateral-texto" id="pendientes-texto"></p></div>
+    </div>
+  </section>
+
+  <!-- 8. Cierre -->
+  <section class="cierre">
+    <p class="antetitulo">Pródigo Museo Vivo</p>
+    <h2 class="cierre-titulo">Una lente para leer la historia <span class="giratoria" id="giratoria">social</span> de la Argentina.</h2>
+    <blockquote class="cita">
+      <p>“Los objetos con historias para contar unen a las personas.”</p>
+      <footer>Alejandro Lattari, fundador y director</footer>
+    </blockquote>
+
+    <h3 class="cierre-sub">Objetos de esta presentación</h3>
+    <ul class="recursos">
+      <li><img src="img/obj/P000012.jpg" alt="" loading="lazy"><b>Underwood portátil, 1934</b><span>Importada por Boote, vendida en Rosario por Flanagan &amp; Cía. · P000012</span></li>
+      <li><img src="img/obj/P000014-7.jpg" alt="" loading="lazy"><b>Underwood Nº 5, 1916</b><span>Con tapa de chapa, funda y manual · P000014</span></li>
+      <li><img src="img/obj/P000590-2.jpg" alt="" loading="lazy"><b>Cinta Invencible, c. 1930</b><span>La marca propia de Arturo W. Boote · P000590</span></li>
+      <li><img src="img/obj/P000586.jpg" alt="" loading="lazy"><b>Fotografías de Samuel y Arturo Boote</b><span>La Argentina a fines del siglo XIX, 1880–1900 · P000586</span></li>
+      <li><img src="img/obj/P000010-2.jpg" alt="" loading="lazy"><b>Underwood portátil, 1935</b><span>Con su boleta de compra de la sucursal Boote · P000010</span></li>
+      <li><img src="img/obj/P000011-3.jpg" alt="" loading="lazy"><b>Underwood portátil, 1937</b><span>Perteneció a un escritor que, según su hija, fumaba cuatro atados por día mientras escribía · P000011</span></li>
+      <li><img src="img/obj/P000005-3.jpg" alt="" loading="lazy"><b>Underwood portátil, 1929</b><span>Una de las versiones de color de la marca · P000005</span></li>
+      <li><img src="img/obj/P000584-2.jpg" alt="" loading="lazy"><b>Foto postal, c. 1920</b><span>Con el saludo escrito a máquina al dorso · P000584</span></li>
+    </ul>
+
+    <footer class="creditos">
+      <p><b>Investigación histórica</b> Archivo Pródigo · Alejandro Lattari</p>
+      <p><b>Fotografías</b> Archivo Pródigo Museo Vivo</p>
+      <p><b>Pródigo Museo Vivo de Máquinas de Escribir</b> Monte Castro, Buenos Aires, Argentina</p>
+    </footer>
+  </section>
+
+</main>
+
+<p class="ficha" id="ficha" role="status" aria-live="polite">Hacé clic en un objeto para conocerlo.</p>
+
+<script src="datos.js?v=1"></script>
+<script src="presentacion.js?v=1"></script>
+</body>
+</html>

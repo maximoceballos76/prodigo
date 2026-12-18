@@ -1,4 +1,5 @@
-# Publica la web (carpeta tienda/) en GitHub Pages con cada push a main.
+# Publica la web (carpeta tienda/) en GitHub Pages con cada push a main,
+# y la presentación del museo (carpeta presentacion/) en /presentacion/.
 # La web lee las piezas de Supabase (ver tienda/api.js).
 name: Publicar en GitHub Pages
 
@@ -24,10 +25,13 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Armar el sitio (carpeta tienda/)
+      - name: Armar el sitio (carpeta tienda/ y la presentación)
         run: |
           mkdir _site
           cp -r tienda/. _site/
+          # armar.py solo prepara las imágenes en esta computadora: no se publica
+          mkdir _site/presentacion
+          cp -r presentacion/index.html presentacion/estilo.css presentacion/presentacion.js presentacion/datos.js presentacion/img _site/presentacion/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
