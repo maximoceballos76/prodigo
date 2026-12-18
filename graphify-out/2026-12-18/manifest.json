@@ -1,0 +1,140 @@
+{
+  ".claude/launch.json": {
+    "mtime": 1794871585.023615,
+    "seen": 1794872452.8698375,
+    "ast_hash": "bb4b5e5f24701fbb846e6b10eed275ba",
+    "semantic_hash": ""
+  },
+  ".claude/settings.json": {
+    "mtime": 1792877649.9837818,
+    "seen": 1792882495.1736782,
+    "ast_hash": "896be6af8071102341bd225d74e23cf2",
+    "semantic_hash": "896be6af8071102341bd225d74e23cf2"
+  },
+  "CLAUDE.md": {
+    "mtime": 1792877649.9703836,
+    "seen": 1792882495.1737201,
+    "ast_hash": "67d88e9d0760c3ba54c75dfd9551c1c5",
+    "semantic_hash": "67d88e9d0760c3ba54c75dfd9551c1c5"
+  },
+  "README.md": {
+    "mtime": 1792799149.8986359,
+    "seen": 1792882495.1737225,
+    "ast_hash": "db9feac6ca40ec8b9db672878afab06c",
+    "semantic_hash": "db9feac6ca40ec8b9db672878afab06c"
+  },
+  "DOCUMENTACION.txt": {
+    "mtime": 1795074367.4084587,
+    "seen": 1795074376.230579,
+    "ast_hash": "982e04845cba8a4c626351dd13f479b4",
+    "semantic_hash": ""
+  },
+  "HOJA_DE_RUTA.txt": {
+    "mtime": 1795074367.9302173,
+    "seen": 1795074376.2305818,
+    "ast_hash": "baa865c5e3b9f180947693202fdb28a5",
+    "semantic_hash": ""
+  },
+  "tienda/api.js": {
+    "mtime": 1795073864.9001982,
+    "seen": 1795074237.183327,
+    "ast_hash": "e565c42e712d06361a7f28203d79eac0",
+    "semantic_hash": ""
+  },
+  "tienda/cabecera.js": {
+    "mtime": 1792902652.7150977,
+    "seen": 1792904210.7953093,
+    "ast_hash": "f74cc7d28bf9c07744346a955849716f",
+    "semantic_hash": "f74cc7d28bf9c07744346a955849716f"
+  },
+  "tienda/sesion.js": {
+    "mtime": 1794871538.2609632,
+    "seen": 1794872452.8699002,
+    "ast_hash": "8e42bdb4c72ffd4b7cfb2960950e2b47",
+    "semantic_hash": ""
+  },
+  "tienda/admin.html": {
+    "mtime": 1795072162.9503386,
+    "seen": 1795072353.7601125,
+    "ast_hash": "d9f78b3107ca6b0c6cd51860ef829ba3",
+    "semantic_hash": ""
+  },
+  "tienda/cargar.html": {
+    "mtime": 1795072162.9513414,
+    "seen": 1795072353.7601156,
+    "ast_hash": "c41987bb35005f7b6062c247903b0148",
+    "semantic_hash": ""
+  },
+  "tienda/index.html": {
+    "mtime": 1794871596.2451148,
+    "seen": 1794872452.8699493,
+    "ast_hash": "7461f773e8d22f7e935db111b2dc451f",
+    "semantic_hash": ""
+  },
+  "tienda/pieza.html": {
+    "mtime": 1795072162.95393,
+    "seen": 1795072353.7601223,
+    "ast_hash": "4556740971eb80cda0915e4be16f4e1f",
+    "semantic_hash": ""
+  },
+  "tienda/tienda.html": {
+    "mtime": 1795072162.9549935,
+    "seen": 1795072353.7601254,
+    "ast_hash": "18a742a97b77a76ba250b1f176cc8f27",
+    "semantic_hash": ""
+  },
+  ".github/workflows/pages.yml": {
+    "mtime": 1795074368.1956139,
+    "seen": 1795074376.2305498,
+    "ast_hash": "1c89e5d39513384b2672a7f1ba0cac3f",
+    "semantic_hash": ""
+  },
+  "ideas-dise\u00f1os/comun.js": {
+    "mtime": 1792982902.4375432,
+    "seen": 1792988465.2352552,
+    "ast_hash": "2afd8b236df6a4ce9279367528e3e7c6",
+    "semantic_hash": "2afd8b236df6a4ce9279367528e3e7c6"
+  },
+  "ideas-dise\u00f1os/datos.js": {
+    "mtime": 1794872306.7724836,
+    "seen": 1794872452.8698843,
+    "ast_hash": "f6d88d1db59948fcac2d813c5c3ebbdb",
+    "semantic_hash": ""
+  },
+  "ideas-dise\u00f1os/1-menu-lateral.html": {
+    "mtime": 1792982939.7059782,
+    "seen": 1792988465.2353415,
+    "ast_hash": "a53f6fbca78612c24f6690db0cfda5ea",
+    "semantic_hash": "a53f6fbca78612c24f6690db0cfda5ea"
+  },
+  "ideas-dise\u00f1os/2-megamenu.html": {
+    "mtime": 1792983194.7698877,
+    "seen": 1792988465.2353444,
+    "ast_hash": "c8042a9d9da2b002ba0bae5cedc6957a",
+    "semantic_hash": "c8042a9d9da2b002ba0bae5cedc6957a"
+  },
+  "ideas-dise\u00f1os/3-menu-pantalla-completa.html": {
+    "mtime": 1792983164.2289765,
+    "seen": 1792988465.2353475,
+    "ast_hash": "0ce6daa54eecb72c4c1de2e1241fd2f0",
+    "semantic_hash": "0ce6daa54eecb72c4c1de2e1241fd2f0"
+  },
+  "ideas-dise\u00f1os/index.html": {
+    "mtime": 1792986368.2446141,
+    "seen": 1792988465.2353506,
+    "ast_hash": "eb9994c8105531c1705a498303dec3fd",
+    "semantic_hash": "eb9994c8105531c1705a498303dec3fd"
+  },
+  "ideas-dise\u00f1os/panel-30-categorias.html": {
+    "mtime": 1792986837.2814617,
+    "seen": 1792988465.2353532,
+    "ast_hash": "15a633cd6f3e2f73cef0fbb4a2f1cb8c",
+    "semantic_hash": "15a633cd6f3e2f73cef0fbb4a2f1cb8c"
+  },
+  "supabase/functions/tienda-catalog/index.ts": {
+    "mtime": 1795073863.6390076,
+    "seen": 1795074237.1833227,
+    "ast_hash": "9c8a9855d90813bebb8647ce3d6a8415",
+    "semantic_hash": ""
+  }
+}

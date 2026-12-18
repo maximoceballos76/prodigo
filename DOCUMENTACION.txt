@@ -174,12 +174,12 @@ RAÍZ
   .graphifyignore      Carpetas que graphify no indexa (imgs, datos).
   .claude/launch.json  Cómo levantar la web (5500).
   .claude/settings.json  Configuración local de Claude Code.
-  .github/workflows/pages.yml  Publica tienda/ en GitHub Pages (sección 6).
+  .github/workflows/pages.yml  Publica presentacion/ en GitHub Pages (sección 6).
   graphify-out/        Grafo de conocimiento del código (lo genera graphify;
                        no se edita a mano).
   ideas-diseños/       Prototipos de diseño (no forman parte del sitio).
 
-tienda/  (la web; es la carpeta que se sirve y la que se publica)
+tienda/  (la tienda; se sirve en local, ya no se publica: ver sección 6)
   cabecera.js  ENCABEZADO COMÚN de todas las páginas (index, tienda, pieza,
                cargar, admin).
                Cada página tiene <header class="cabecera" id="cabecera"> y
@@ -405,9 +405,13 @@ tienda/  (la web; es la carpeta que se sirve y la que se publica)
   maximoceballos76.github.io, en "DNS only"). La dirección vieja
   https://maximoceballos76.github.io/prodigo/ redirige al dominio.
 
-  .github/workflows/pages.yml publica la carpeta tienda/ en GitHub Pages en
-  cada push a main (en 1-2 minutos). Lo publicado es lo mismo que se ve en
-  local: solo lectura, con admin.html y cargar.html en modo demostración.
+  .github/workflows/pages.yml publica en GitHub Pages, en cada push a main
+  (en 1-2 minutos), SOLO la presentación del museo (carpeta presentacion/,
+  estilo Tracing Art del Getty) en la raíz del dominio. Desde 2026-12-18 la
+  tienda (tienda/) ya no se publica: sigue en el repositorio y se puede ver
+  en local. Las imágenes de la presentación las prepara presentacion/armar.py
+  en esta computadora (no se publica); su página carga estilo.css, datos.js y
+  presentacion.js con ?v=1: subir ese número al publicar cambios en ellos.
 
   CACHÉ DEL NAVEGADOR (importante al publicar cambios de código)
   GitHub Pages deja que el navegador guarde cada archivo hasta 10 minutos.
